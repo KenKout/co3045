@@ -1,0 +1,199 @@
+extends SceneTree
+## Headless unit tests. Run: godot --headless --path game -s res://tests/run_tests.gd
+## Exit code 0 = all passed.
+
+var _fails := 0
+var _count := 0
+
+
+func _init() -> void:
+	test_pendulum_period()
+	test_pendulum_damping()
+	test_pendulum_framerate_independence()
+	test_pendulum_steady_acceleration()
+	test_carrier_balance_and_capacity()
+	test_carrier_spill_order()
+	test_carrier_imbalance_threshold()
+	test_economy()
+	test_levels_well_formed()
+	test_levels_reachable()
+	test_state_machine()
+	print("\n%d checks, %d failed" % [_count, _fails])
+	quit(1 if _fails > 0 else 0)
+
+
+func check(cond: bool, what: String) -> void:
+	_count += 1
+	if not cond:
+		_fails += 1
+		print("FAIL: ", what)
+	else:
+		print("ok   ", what)
+
+
+func approx(a: float, b: float, tol: float) -> bool:
+	return absf(a - b) <= tol
+
+
+# ---------------------------------------------------------------- physics
+func test_pendulum_period() -> void:
+	# Small swing, no damping: measured period must match T = 2*pi*sqrt(L/g).
+	var p := SwingPendulum.new(0.6, 0.0)
+	p.theta = Vector2(deg_to_rad(3.0), 0)
+	var dt := 1.0 / 240.0
+	var t := 0.0
+	var crossings := []
+	var prev := p.theta.x
+	while t < 6.0 and crossings.size() < 5:
+		p.step(Vector2.ZERO, dt)
+		t += dt
+		if prev > 0.0 and p.theta.x <= 0.0:
+			crossings.append(t)
+		prev = p.theta.x
+	var measured: float = (crossings[-1] - crossings[0]) / float(crossings.size() - 1)
+	check(approx(measured, p.period(), 0.01), "pendulum period %.3f s ~ analytic %.3f s" % [measured, p.period()])
+
+
+func test_pendulum_damping() -> void:
+	# Linear damping c: amplitude envelope decays as exp(-c t / 2).
+	var p := SwingPendulum.new(0.6, 1.9)
+	p.theta = Vector2(deg_to_rad(10.0), 0)
+	var dt := 1.0 / 240.0
+	for _i in int(2.0 / dt):
+		p.step(Vector2.ZERO, dt)
+	var peak := 0.0
+	for _i in int(p.period() / dt):
+		p.step(Vector2.ZERO, dt)
+		peak = maxf(peak, absf(rad_to_deg(p.theta.x)))
+	var expected := 10.0 * exp(-1.9 * 2.0 / 2.0)
+	check(peak < 10.0 * 0.5 and approx(peak, expected, expected * 0.35), "damped amplitude after 2 s: %.2f° (expected ~%.2f°)" % [peak, expected])
+
+
+func test_pendulum_framerate_independence() -> void:
+	var peaks := []
+	for hz in [30.0, 60.0, 144.0]:
+		var p := SwingPendulum.new(0.6, 1.9)
+		var dt: float = 1.0 / hz
+		var peak := 0.0
+		var t := 0.0
+		while t < 3.0:
+			p.step(Vector2(3.0 if t < 1.0 else 0.0, 0), dt)
+			peak = maxf(peak, p.angle_deg())
+			t += dt
+		peaks.append(peak)
+	check(approx(peaks[0], peaks[2], 1.5) and approx(peaks[1], peaks[2], 0.8), "peak swing independent of frame rate: %s" % str(peaks))
+
+
+func test_pendulum_steady_acceleration() -> void:
+	# Under constant pivot acceleration a the rest angle is atan(a/g), lagging behind.
+	var p := SwingPendulum.new(0.6, 3.0)
+	for _i in 600:
+		p.step(Vector2(2.5, 0), 1.0 / 60.0)
+	check(approx(rad_to_deg(p.theta.x), -rad_to_deg(atan(2.5 / 9.81)), 0.3), "steady lag angle %.2f° = -atan(a/g)" % rad_to_deg(p.theta.x))
+
+
+# ---------------------------------------------------------------- carrier
+func test_carrier_balance_and_capacity() -> void:
+	var c := Carrier.new()
+	var sides := []
+	for _i in 6:
+		sides.append(c.add_item("banh_mi"))
+	check(sides == [0, 1, 0, 1, 0, 1], "items alternate into the lighter basket: %s" % str(sides))
+	check(c.add_item("banh_mi") == -1 and not c.can_add(), "capacity 2 x %d enforced" % Balance.BASKET_CAPACITY)
+	check(c.remove_item("banh_mi") and c.total_items() == 5, "remove_item")
+
+
+func test_carrier_spill_order() -> void:
+	var c := Carrier.new()
+	c.baskets = [["banh_mi", "che", "trung"], []]
+	var got := []
+	c.spilled.connect(func(_b, id, _d): got.append(id))
+	c.swings[0].theta = Vector2(deg_to_rad(40.0), 0)
+	c.tick(0.0, Vector2.ZERO, 1.0 / 60.0)
+	check(got == ["che"], "most fragile item (chè) spills first: %s" % str(got))
+	check(c.baskets[0].size() == 2, "spilled item removed from basket")
+	c.swings[0].theta = Vector2(deg_to_rad(40.0), 0)
+	c.tick(0.0, Vector2.ZERO, 1.0 / 60.0)
+	check(got.size() == 1, "spill cooldown prevents a second spill in the same instant")
+
+
+func test_carrier_imbalance_threshold() -> void:
+	var c := Carrier.new()
+	c.baskets = [["trung", "trung"], []]
+	var expected := 37.0 - Balance.IMBALANCE_PENALTY_DEG_PER_KG * 1.0
+	check(approx(c.threshold_deg(0), expected, 0.01), "imbalance of 1 kg lowers spill angle to %.1f°" % expected)
+	check(c.threshold_deg(1) > 900.0, "empty basket never spills")
+
+
+# ---------------------------------------------------------------- economy
+func test_economy() -> void:
+	check(Balance.order_pay({"banh_mi": 2}, 1.0) == 30, "full-patience pay = base price")
+	check(Balance.order_pay({"banh_mi": 2}, 0.0) == 18, "zero-patience pay = 60% of base")
+	check(Balance.stars_for(100, 100) == 1 and Balance.stars_for(130, 100) == 2 and Balance.stars_for(160, 100) == 3 and Balance.stars_for(99, 100) == 0, "star thresholds 1.0 / 1.3 / 1.6 x target")
+	check(Balance.scaled_target(150, 1) == 150 and Balance.scaled_target(150, 2) == 240, "target scales +60% per extra player")
+	check(Balance.format_money(1250) == "1.250.000đ" and Balance.format_money(15) == "15.000đ", "money formatting")
+
+
+# ---------------------------------------------------------------- levels
+func test_levels_well_formed() -> void:
+	for i in Levels.count():
+		var cfg := Levels.get_level(i)
+		var map: Array = cfg["map"]
+		var w: int = map[0].length()
+		var ok := true
+		for row in map:
+			ok = ok and row.length() == w
+		check(ok, "level %d map is rectangular" % i)
+		var text := "".join(map)
+		check(text.count("S") >= 4, "level %d has spawn tiles for 4 players" % i)
+		var stall_for := {"banh_mi": "a", "trung": "b", "che": "c"}
+		var stocked := true
+		for id in cfg["items"]:
+			stocked = stocked and text.contains(stall_for[id])
+		check(stocked, "level %d has a stall for every ordered item" % i)
+		for route in cfg["patrols"]:
+			for wp in route:
+				check(Levels.is_walkable(map[wp.y][wp.x]), "level %d patrol waypoint %s walkable" % [i, wp])
+
+
+func test_levels_reachable() -> void:
+	for i in Levels.count():
+		var map: Array = Levels.get_level(i)["map"]
+		var nav := GridNav.new()
+		nav.build(map)
+		var spawn := Vector3.ZERO
+		var targets := []
+		for y in map.size():
+			for x in map[y].length():
+				var ch: String = map[y][x]
+				if ch == "S" and spawn == Vector3.ZERO:
+					spawn = Levels.tile_to_world(x, y)
+				elif ch in ["a", "b", "c", "C", "m", "W"]:
+					targets.append([ch, Vector2i(x, y)])
+		var all_ok := true
+		for t in targets:
+			var p := nav.path_world(spawn, Levels.tile_to_world(t[1].x, t[1].y))
+			if p.is_empty():
+				all_ok = false
+				print("   unreachable %s at %s" % [t[0], t[1]])
+		check(all_ok, "level %d: every stall/customer reachable from spawn (%d targets)" % [i, targets.size()])
+
+
+# ---------------------------------------------------------------- FSM
+class FsmProbe:
+	var log := []
+	func _enter_a() -> void: log.append("enter a")
+	func _exit_a() -> void: log.append("exit a")
+	func _enter_b() -> void: log.append("enter b")
+	func _update_b(_dt: float) -> void: log.append("update b")
+
+
+func test_state_machine() -> void:
+	var o := FsmProbe.new()
+	var f := StateMachine.new(o)
+	f.start(&"a")
+	f.go(&"b")
+	f.update(0.5)
+	f.go(&"b")
+	check(o.log == ["enter a", "exit a", "enter b", "update b"], "FSM enter/exit/update order: %s" % str(o.log))
+	check(approx(f.time_in_state, 0.5, 0.001) and f.is_in(&"b"), "FSM time_in_state")
