@@ -54,8 +54,8 @@ const MAX_CATCHES := 3
 # Co-op tray (mâm cỗ)
 const COOP_REST_DIST := 2.4
 const COOP_SNAP_DIST := 4.2
-const COOP_SPRING := 6.0
-const COOP_DAMP := 2.5
+const COOP_SPRING := 9.0
+const COOP_DAMP := 4.5
 const COOP_JOIN_WINDOW := 3.0
 const COOP_ORDER_INTERVAL := 55.0
 

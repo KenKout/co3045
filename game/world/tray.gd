@@ -3,7 +3,7 @@ extends Node3D
 ## Mâm cỗ: a large tray two vendors carry together. Host-authoritative.
 ##
 ## The tray is a point mass tied to the midpoint of the two carriers' hands by a
-## spring-damper:   x'' = K (m - x) - D x'
+## spring-damper:   x'' = K (m - x) - D (x' - m')
 ## Its lag behind the midpoint tilts it: tilt = atan(|m - x| / 1 m). Above the item's
 ## spill angle, or if the carriers drift further apart than COOP_SNAP_DIST, it drops.
 
@@ -17,6 +17,8 @@ var vel := Vector3.ZERO
 var tilt_deg := 0.0
 var wait_left := 0.0
 var cooldown_left := 0.0
+var _snap_to_mid := false
+var _prev_mid := Vector3.ZERO
 
 var _visual: Node3D
 var _poles: Array[MeshInstance3D] = []
@@ -85,6 +87,7 @@ func host_grab(peer: int) -> String:
 				state = TrayState.CARRIED
 				holder_b = peer
 				vel = Vector3.ZERO
+				_snap_to_mid = true
 				return "Khiêng mâm tới tiệc cưới. Đi chậm thôi!"
 	return ""
 
@@ -105,7 +108,16 @@ func host_step(dt: float, pa: Player, pb: Player) -> String:
 			var ha := pa.global_position + Vector3(0, 1.1, 0)
 			var hb := pb.global_position + Vector3(0, 1.1, 0)
 			var mid := (ha + hb) * 0.5
-			var acc := (mid - position) * Balance.COOP_SPRING - vel * Balance.COOP_DAMP
+			if _snap_to_mid:
+				# The second carrier lifts their side: the tray starts level between both hands.
+				_snap_to_mid = false
+				position = mid
+				_prev_mid = mid
+			# Damping acts on the velocity relative to the hands, not on absolute velocity,
+			# otherwise a tray carried at constant speed would trail behind.
+			var mid_vel := (mid - _prev_mid) / dt
+			_prev_mid = mid
+			var acc := (mid - position) * Balance.COOP_SPRING - (vel - mid_vel) * Balance.COOP_DAMP
 			vel += acc * dt
 			position += vel * dt
 			var lag := Vector2(position.x - mid.x, position.z - mid.z).length()
