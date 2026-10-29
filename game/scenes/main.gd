@@ -6,6 +6,7 @@ extends Node
 ##   --join=<ip>               join a room
 ##   --bot[=run]               autopilot the local vendor
 ##   --quit-after=<seconds>    print a summary and quit
+##   --press=<action>@<s>[,...] inject an input action at a time
 ##   --shot=<path>[,<path>]    save screenshots at --shot-at=<s>[,<s>] seconds
 
 var world: Node3D
@@ -17,12 +18,15 @@ var _toast: PanelContainer
 var _toast_label: Label
 var _t := 0.0
 var _shots := []
+var _presses := []  # [time, action]
 
 
 func _ready() -> void:
 	Game.main = self
+	process_mode = Node.PROCESS_MODE_ALWAYS  # automation and fades keep running while paused
 	world = Node3D.new()
 	world.name = "World"
+	world.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(world)
 	screen_layer = CanvasLayer.new()
 	screen_layer.layer = 10
@@ -85,6 +89,10 @@ func _setup_automation() -> void:
 		var times: PackedStringArray = cli.get("shot-at", "2").split(",")
 		for i in paths.size():
 			_shots.append([float(times[mini(i, times.size() - 1)]), paths[i]])
+	if cli.has("press"):
+		for item in cli["press"].split(","):
+			var parts: PackedStringArray = item.split("@")
+			_presses.append([float(parts[1]), parts[0]])
 	if cli.has("solo"):
 		Net.start_solo(cli.get("name", "Bot"))
 		Game.host_start_level(int(cli["solo"]))
@@ -101,10 +109,25 @@ func _setup_automation() -> void:
 		match cli["screen"]:
 			"levels": Game.show_level_select()
 			"lobby": Game.show_lobby()
+			"howto": _current.call("_show_howto")
+			"lobby-host":
+				Net.host(cli.get("name", "Host"))
+				Game.show_lobby()
 
 
 func _process(dt: float) -> void:
 	_t += dt
+	for pr in _presses.duplicate():
+		if _t >= pr[0]:
+			_presses.erase(pr)
+			var ev := InputEventAction.new()
+			ev.action = pr[1]
+			ev.pressed = true
+			Input.parse_input_event(ev)
+			var up := InputEventAction.new()
+			up.action = pr[1]
+			up.pressed = false
+			Input.call_deferred("parse_input_event", up)
 	for s in _shots.duplicate():
 		if _t >= s[0]:
 			_shots.erase(s)

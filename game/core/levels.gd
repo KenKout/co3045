@@ -82,7 +82,7 @@ const DATA := [
 	{
 		"name": "Chợ Đêm",
 		"subtitle": "Dân phòng đi tuần",
-		"blurb": "Dân phòng tịch thu hàng của ai họ bắt được. Núp dưới mái hiên. Có người cùng chơi thì khiêng mâm cỗ tới tiệc cưới.",
+		"blurb": "Dân phòng tịch thu hàng của người bị bắt. Núp dưới mái hiên. Chơi đông thì khiêng mâm cỗ tới tiệc cưới.",
 		"time": 200, "target": 260, "night": true, "tutorial": false,
 		"items": ["banh_mi", "trung", "che"], "patience": 55.0, "order_max": 3,
 		"map": [

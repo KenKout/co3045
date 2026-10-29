@@ -160,7 +160,12 @@ func _ready() -> void:
 	_toast.modulate.a = 0.0
 	root.add_child(_toast)
 
-	var keys := Palette.label("Shift: chạy   ·   Space: giữ thăng bằng   ·   E: lấy / giao   ·   Esc: tạm dừng", 15, Palette.CREAM if level.cfg["night"] else Palette.INK_SOFT)
+	var keys := PanelContainer.new()
+	var ks := Palette.box(Color(Palette.INK, 0.72), Palette.INK, 12, 0, false)
+	ks.content_margin_top = 4
+	ks.content_margin_bottom = 6
+	keys.add_theme_stylebox_override("panel", ks)
+	keys.add_child(Palette.label("Shift chạy  ·  Space giữ thăng bằng  ·  E lấy / giao  ·  Esc tạm dừng", 15, Palette.CREAM))
 	keys.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	keys.grow_vertical = Control.GROW_DIRECTION_BEGIN

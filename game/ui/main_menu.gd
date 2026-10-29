@@ -53,8 +53,9 @@ func _ready() -> void:
 	_first = _btn(col, "Chơi một mình", func():
 		Net.start_solo(_name.text)
 		Game.show_level_select())
-	_btn(col, "Chơi cùng bạn (mạng LAN)", func():
-		Game.show_lobby())
+	if not OS.has_feature("web"):  # ENet (UDP) is not available in browsers
+		_btn(col, "Chơi cùng bạn (mạng LAN)", func():
+			Game.show_lobby())
 	_btn(col, "Cách chơi", _show_howto, true)
 	_btn(col, "Cài đặt", _show_settings, true)
 	if OS.get_name() != "Web":
@@ -115,7 +116,7 @@ func _show_howto() -> void:
 	var rows := [
 		["Mục tiêu", "Giao đủ đơn để kiếm chỉ tiêu tiền trước khi hết ca. Càng giao nhanh, khách trả càng nhiều."],
 		["Gánh hàng", "Hàng vào thúng nhẹ hơn để đòn gánh cân. Thúng lắc theo mọi cú tăng tốc, phanh và rẽ."],
-		["Đổ hàng", "Khi góc lắc vượt vạch đỏ, món dễ vỡ nhất văng ra. Chè 30°, trứng 37°, bánh mì 44°."],
+		["Đổ hàng", "Khi góc lắc vượt vạch đỏ, món dễ vỡ nhất văng ra. Chè %d°, trứng %d°, bánh mì %d°. Giữ Space để thúng hết lắc." % [Balance.ITEMS["che"]["spill_deg"], Balance.ITEMS["trung"]["spill_deg"], Balance.ITEMS["banh_mi"]["spill_deg"]]],
 		["Phố xá", "Xe máy bóp còi rồi phanh, nhưng không kịp nếu bạn bước ra sát đầu xe. Dân phòng bắt ai đang gánh hàng: núp dưới mái hiên."],
 		["Điều khiển", "W A S D đi · Shift chạy · Space giữ thăng bằng · E lấy / giao · Esc tạm dừng. Có hỗ trợ tay cầm."],
 	]

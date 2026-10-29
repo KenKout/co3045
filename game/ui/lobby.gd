@@ -108,6 +108,9 @@ func _room_view() -> void:
 		for a in IP.get_local_addresses():
 			if a.is_valid_ip_address() and not ":" in a and not a.begins_with("127.") and not a.begins_with("169.254"):
 				ips.append(a)
+		# Home/school Wi-Fi ranges first; container/VPN bridges (172.x) last.
+		ips.sort_custom(func(x, y): return (0 if x.begins_with("192.168.") or x.begins_with("10.") else 1) < (0 if y.begins_with("192.168.") or y.begins_with("10.") else 1))
+		ips = ips.slice(0, 2)
 		var info := Palette.label("Bạn bè nhập IP: %s   ·   cổng %d" % [", ".join(ips) if not ips.is_empty() else "127.0.0.1", Net.PORT], 20, Palette.INK, true)
 		info.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_body.add_child(info)

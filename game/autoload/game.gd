@@ -121,9 +121,11 @@ func _begin_level(level_id: int, rng_seed: int) -> void:
 
 func _on_level_finished(result: Dictionary) -> void:
 	last_result = result
-	if result.get("won", false):
+	if result.get("won", false) and not cli.has("bot"):
 		Save.record_stars(current_level_id, int(result.get("stars", 0)))
 	_set_state(State.RESULT)
+	if is_instance_valid(level) and level.hud:
+		level.hud.visible = false
 	var screen := ResultScript.new()
 	screen.result = result
 	main.show_screen(screen)

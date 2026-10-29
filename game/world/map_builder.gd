@@ -128,7 +128,7 @@ static func _build_buildings(root: Node3D, statics: StaticBody3D, map: Array, w:
 						root.add_child(Mat.cyl(0.25, 0.32, 0.4, Color("4e8a4a"), p + Vector3(0.4, hgt + 0.4, 0.4), 6))
 					# a window facing the camera (+z)
 					var win_col := Color("ffd27a") if night else Color("3e5c76")
-					root.add_child(Mat.mesh(_quad(Vector2(0.7, 0.8)), win_col, p + Vector3(0, hgt * 0.62, t / 2.0 + 0.01), 1.6 if night else 0.0))
+					root.add_child(Mat.mesh(_quad(Vector2(0.7, 0.8)), win_col, p + Vector3(0, hgt * 0.62, t / 2.0 + 0.01), 0.7 if night else 0.0))
 				_add_box_shape(statics, Vector3(t, maxf(hgt, 1.2), t), p + Vector3(0, maxf(hgt, 1.2) / 2.0, 0))
 
 

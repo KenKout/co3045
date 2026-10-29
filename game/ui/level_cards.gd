@@ -24,7 +24,7 @@ func _tile(i: int) -> Button:
 	var cfg := Levels.get_level(i)
 	var unlocked := Save.is_unlocked(i)
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(250, 300)
+	b.custom_minimum_size = Vector2(250, 310)
 	b.disabled = not unlocked or not enabled
 	var normal := Palette.box(Palette.CREAM)
 	normal.content_margin_left = 0

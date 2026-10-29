@@ -16,7 +16,7 @@ var _last_tick := -1
 
 func begin() -> void:
 	var cfg: Dictionary = level.cfg
-	time_left = float(cfg["time"])
+	time_left = float(Game.cli.get("time", cfg["time"]))
 	target = Balance.scaled_target(int(cfg["target"]), level.players.size())
 	running = true
 	if multiplayer.is_server():
