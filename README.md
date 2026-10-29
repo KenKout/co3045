@@ -16,7 +16,7 @@ Bài tập lớn CO3045 (Lập trình Game) · Godot 4.7 · chơi 1 người off
 | Linux x86_64 | Giải nén `Ganh-linux-x86_64.zip`, `chmod +x Ganh.x86_64 && ./Ganh.x86_64` |
 | Web (chỉ chơi đơn) | Giải nén `Ganh-web.zip`, phục vụ thư mục bằng web server, ví dụ `python3 -m http.server 8080`, rồi mở `http://localhost:8080` |
 
-Yêu cầu: GPU hỗ trợ OpenGL 3.3 (Windows/Linux) hoặc WebGL 2 (trình duyệt). Không cần cài thêm gì.
+Yêu cầu: GPU hỗ trợ Vulkan (đẹp nhất) hoặc OpenGL 3.3 (tự chuyển), hoặc WebGL 2 cho bản Web. Không cần cài thêm gì. Muốn ép chạy OpenGL: `Ganh.exe --rendering-driver opengl3`.
 
 Bản build được tạo bằng `bash game/tools/export.sh` và nằm trong thư mục `build/` (không commit vào git; đính kèm file zip khi nộp hoặc lên GitHub Releases).
 
@@ -68,11 +68,12 @@ game/
   autoload/   game.gd (luồng màn hình), net.gd (ENet), audio.gd. Hai autoload còn lại: core/save.gd, ui/palette.gd
   core/       logic thuần, test được: pendulum, carrier, locomotion, balance, levels, state_machine, grid_nav, save
   world/      node trong cảnh: level, shift, hazards, player, stall, customer, motorbike, patrol, tray, map_builder, bot
-  ui/         palette (token + Theme), main_menu, lobby, level_select, level_cards, hud, pause_menu, result, widgets, backdrop
+  ui/         palette (token + Theme), main_menu, lobby, level_select, level_cards, hud, pause_menu, result, widgets
   scenes/     main.tscn (gốc: World, lớp màn hình, lớp fade)
   assets/     fonts (OFL), audio (tổng hợp)
   tests/      run_all.sh, run_tests.gd, tray_test, patrol_test, balance_sim.gd
-  tools/      gen_audio.py, export.sh
+  tools/      gen_audio.py, gen_textures.py, recolor_buildings.py, export.sh, gallery (xem asset)
+  assets/kenney, assets/polypizza   mô hình 3D bên ngoài (xem CREDITS.md)
 ```
 
 Toàn bộ số cân bằng nằm trong `game/core/balance.gd`; bản đồ và cấu hình màn trong `game/core/levels.gd`.

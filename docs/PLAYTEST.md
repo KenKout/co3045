@@ -14,7 +14,7 @@ Chạy lại: `bash game/tests/run_all.sh`
 | `tests/balance_sim.gd` | Bảng đỉnh lắc cho 12 thao tác (GDD 3.2) | Dùng để chỉnh số |
 | Ca chơi đơn có bot | `--solo=N --bot`: bot đi bộ, giữ thăng bằng gần đích, không né nguy hiểm | Hẻm Nhà 394k / 100k; Chợ Sáng 226–316k / 150k; Phố Cổ 293–473k / 200k (3–5 món đổ, 3–5 lần bị xe quẹt); Chợ Đêm thua vì bị bắt 3 lần (bot không né dân phòng) |
 | Phiên LAN | 1 host + 2 client trên 127.0.0.1, Chợ Đêm, 25 s | Cả 3 vào ca, cùng số tiền; host rời thì client về menu kèm thông báo |
-| Hiệu năng | Chợ Đêm 1280×720, đếm draw call | 349 draw call sau khi gộp mesh. FPS **chưa đo trên GPU thật**: môi trường phát triển chỉ có render phần mềm (llvmpipe, 7 FPS), không đại diện cho máy người chơi |
+| Hiệu năng | Chợ Đêm 1280×720, đếm draw call | ~510 draw call (asset Kenney, gộp mesh theo vật liệu). FPS **chưa đo trên GPU thật**: môi trường phát triển chỉ có render phần mềm (llvmpipe, 7 FPS), không đại diện cho máy người chơi |
 
 Giới hạn: bot không phải người. Nó cho biết luật có chạy và số liệu có hợp lý không, nhưng không trả lời được game có dễ hiểu, có vui, điều khiển có "đầm tay" không.
 

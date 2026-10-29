@@ -42,7 +42,7 @@ func setup(id: int, rng_seed: int, ids: Array) -> void:
 
 func _ready() -> void:
 	_build_environment()
-	MapBuilder.build(self, map, cfg["night"], rng)
+	MapBuilder.build(self, map, cfg["night"], rng, not cfg["tutorial"])
 	nav.build(map)
 	entities = Node3D.new()
 	entities.name = "Entities"
@@ -61,7 +61,11 @@ func _ready() -> void:
 
 	camera = FollowCamera.new()
 	camera.target = local_player()
-	camera.bounds = Rect2(6, 6, map[0].length() * Balance.TILE - 12, map.size() * Balance.TILE - 14)
+	if Game.cli.has("camtarget"):
+		camera.target = customers[int(Game.cli["camtarget"])]
+		camera.bounds = Rect2(-100, -100, 400, 400)
+	if not Game.cli.has("camtarget"):
+		camera.bounds = Rect2(6, 6, map[0].length() * Balance.TILE - 12, map.size() * Balance.TILE - 14)
 	add_child(camera)
 	camera.make_current()
 
@@ -82,29 +86,50 @@ func _ready() -> void:
 	shift.begin()
 
 
+## Lighting differs per renderer: Forward+ (desktop default) gets SSAO, glow and physically
+## brighter lights; the OpenGL fallback / Web build keeps the values tuned for it.
 func _build_environment() -> void:
-	var env := Environment.new()
 	var night: bool = cfg["night"]
+	var forward := RenderingServer.get_current_rendering_method() != "gl_compatibility"
+	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("141b2e") if night else Color("f6d8a8")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color("6f7fb0") if night else Color("c9d6ec")
-	env.ambient_light_energy = 0.2 if night else 0.12
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC if not Game.cli.has("linear") else Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure = 0.95
+	env.ambient_light_color = Color("5a6aa8") if night else Color("c9d6ec")
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-52, -38, 0)
+	sun.light_color = Color("a8b8ff") if night else Color("ffe9c8")
+	sun.shadow_enabled = true
+	sun.shadow_blur = 1.5
+	sun.directional_shadow_max_distance = 45.0
+	if forward:
+		env.ambient_light_energy = 0.35 if night else 0.32
+		sun.light_energy = 0.35 if night else 1.05
+		env.tonemap_exposure = 1.0
+		env.tonemap_white = 6.0
+		env.ssao_enabled = true
+		env.ssao_radius = 1.2
+		env.ssao_intensity = 1.8
+		env.ssao_power = 1.4
+		env.glow_enabled = true
+		env.glow_intensity = 0.6 if night else 0.25
+		env.glow_bloom = 0.08 if night else 0.02
+		env.glow_hdr_threshold = 0.9
+		env.adjustment_enabled = true
+		env.adjustment_saturation = 1.12
+		env.adjustment_contrast = 1.04
+	else:
+		env.ambient_light_energy = 0.2 if night else 0.12
+		sun.light_energy = 0.18 if night else 0.4
+		env.tonemap_exposure = 0.95
 	if Game.cli.has("amb"):
 		env.ambient_light_energy = float(Game.cli["amb"])
+	if Game.cli.has("sun"):
+		sun.light_energy = float(Game.cli["sun"])
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-55, -35, 0)
-	sun.light_color = Color("9fb3ff") if night else Color("fff0d8")
-	sun.light_energy = 0.18 if night else 0.4
-	if Game.cli.has("sun"):
-		sun.light_energy = float(Game.cli["sun"])
-	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 45.0
 	add_child(sun)
 
 

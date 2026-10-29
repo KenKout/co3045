@@ -26,23 +26,41 @@ func _ready() -> void:
 	cs.shape = bs
 	cs.position.y = 0.5
 	add_child(cs)
-	var wood := Color("8a5a36")
-	add_child(Mat.box(Vector3(1.6, 0.12, 1.1), Color("c79a63"), Vector3(0, 0.85, 0)))
-	add_child(Mat.box(Vector3(1.5, 0.75, 1.0), wood, Vector3(0, 0.4, 0)))
-	var aw: Color = AWNING[item_id]
-	for i in 3:
-		var stripe := Mat.box(Vector3(0.6, 0.06, 1.5), aw if i % 2 == 0 else Palette.CREAM, Vector3(-0.6 + i * 0.6, 2.05, 0.1))
-		stripe.rotation.x = deg_to_rad(-12)
-		add_child(stripe)
-	for dx in [-0.75, 0.75]:
-		add_child(Mat.cyl(0.04, 0.04, 2.0, Color("3b2f2a"), Vector3(dx, 1.0, -0.45), 5))
-	for j in 4:
+	var table := Models.fitted("furniture-kit", "table", 1.6)
+	add_child(table)
+	var cloth := Mat.box(Vector3(1.62, 0.04, 1.0), AWNING[item_id].lightened(0.25), Vector3(0, 0.79, 0))
+	add_child(cloth)
+	var parasol := Models.fitted("city-kit-commercial", "detail-parasol-a" if index % 2 == 0 else "detail-parasol-b", 2.1, true)
+	parasol.position = Vector3(-0.75, 0, -0.55)
+	add_child(parasol)
+	# goods on display
+	for j in 5:
 		var m := ItemMesh.make(item_id)
-		m.position = Vector3(-0.45 + j * 0.3, 0.96, 0.1)
-		m.scale = Vector3.ONE * 1.4
+		m.position = Vector3(-0.6 + j * 0.3, 0.82, 0.12 + (j % 2) * 0.12)
+		m.scale = Vector3.ONE * 1.3
 		add_child(m)
-	var sign := Mat.label3d(Balance.item_name(item_id), 44, Palette.CREAM, aw.darkened(0.5))
-	sign.position = Vector3(0, 2.55, 0)
+	if item_id == "che":
+		var pot := Models.fitted("food-kit", "pot-stew", 0.42)
+		pot.position = Vector3(0.45, 0.8, -0.25)
+		add_child(pot)
+	elif item_id == "trung":
+		var bowl := Models.fitted("food-kit", "bowl", 0.4)
+		bowl.position = Vector3(0.45, 0.8, -0.25)
+		add_child(bowl)
+	else:
+		var display := Models.fitted("mini-market", "display-bread", 0.7)
+		display.position = Vector3(0.45, 0.8, -0.25)
+		add_child(display)
+	var seller := CharacterModel.new(Models.CHARACTERS[(index * 3 + 2) % Models.CHARACTERS.size()], 1.35)
+	seller.position = Vector3(0.15, 0, -0.85)
+	seller.rotation.y = PI
+	add_child(seller)
+	for dx in [-0.5, 0.5]:
+		var stool := Models.fitted("furniture-kit", "stoolBar", 0.32)
+		stool.position = Vector3(dx, 0, 0.85)
+		add_child(stool)
+	var sign := Mat.label3d(Balance.item_name(item_id), 44, Palette.CREAM, (AWNING[item_id] as Color).darkened(0.5))
+	sign.position = Vector3(0, 2.75, 0)
 	add_child(sign)
 	if night:
 		var l := OmniLight3D.new()

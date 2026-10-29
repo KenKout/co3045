@@ -16,6 +16,8 @@ var _bar_bg: MeshInstance3D
 var _bar: MeshInstance3D
 var _marker: MeshInstance3D
 var _model: Node3D
+var _character: CharacterModel
+var _guests: Array = []
 var _t := 0.0
 var _react := 0.0
 
@@ -25,8 +27,9 @@ func setup(i: int, pos: Vector3, rng: RandomNumberGenerator, is_wedding := false
 	position = pos
 	wedding = is_wedding
 	name = "Customer%d" % i
-	set_meta("shirt", Color.from_hsv(rng.randf(), 0.45, 0.85))
-	rotation.y = rng.randf_range(-0.6, 0.6)
+	set_meta("character", Models.CHARACTERS[rng.randi_range(0, Models.CHARACTERS.size() - 1)])
+	set_meta("sit", false)
+	rotation.y = PI + rng.randf_range(-0.7, 0.7)  # mostly facing the camera
 
 
 func _ready() -> void:
@@ -42,36 +45,55 @@ func _ready() -> void:
 	_model = Node3D.new()
 	add_child(_model)
 	if wedding:
-		_model.add_child(Mat.cyl(1.0, 1.0, 0.1, Color("c0392b"), Vector3(0, 0.8, 0), 14))
-		_model.add_child(Mat.cyl(0.12, 0.2, 0.8, Color("6b4f3a"), Vector3(0, 0.4, 0), 6))
-		_model.add_child(Mat.box(Vector3(0.9, 1.2, 0.05), Color("d4372c"), Vector3(0, 2.2, -0.9)))
+		var table := Models.fitted("furniture-kit", "tableCloth", 2.0)
+		_model.add_child(table)
+		var cake := Models.fitted("food-kit", "cake", 0.55)
+		cake.position = Vector3(0, 0.78, 0)
+		_model.add_child(cake)
+		for k in 2:
+			var guest := CharacterModel.new(["character-female-d", "character-male-d"][k], 1.4)
+			guest.position = Vector3(-0.5 + k * 1.0, 0, -1.1)
+			guest.rotation.y = PI
+			_model.add_child(guest)
+			_guests.append(guest)
+		var lights := Models.fitted("holiday-kit", "lights-red", 2.6)
+		lights.position = Vector3(0, 2.2, -1.5)
+		_model.add_child(lights)
+		_model.add_child(Mat.box(Vector3(2.4, 1.4, 0.06), Color("c62f2f"), Vector3(0, 1.4, -1.65)))
 		var sign := Mat.label3d("Tiệc cưới", 46, Color("ffd166"), Color("7a1f17"))
-		sign.position = Vector3(0, 3.0, -0.9)
+		sign.position = Vector3(0, 2.7, -1.6)
 		add_child(sign)
 	else:
-		var shirt: Color = get_meta("shirt")
-		_model.add_child(Mat.cyl(0.24, 0.32, 0.95, shirt, Vector3(0, 0.72, 0), 8))
-		_model.add_child(Mat.sphere(0.22, Color("d9a47c"), Vector3(0, 1.38, 0), 8))
-		_model.add_child(Mat.sphere(0.23, Color("2b1d14"), Vector3(0, 1.45, 0.04), 8))
-		_model.add_child(Mat.cyl(0.07, 0.08, 0.3, Color("8a5a36"), Vector3(0, 0.15, 0.25), 5))
+		_character = CharacterModel.new(get_meta("character"), 1.35)
+		_model.add_child(_character)
+		if get_meta("sit"):
+			var stool := Models.fitted("furniture-kit", "stoolBar", 0.36)
+			stool.position = Vector3(0, 0, 0.05)
+			_model.add_child(stool)
+			_character.position.y = 0.12
+			_character.play("sit")
+	# Order UI faces the camera regardless of how the customer stands.
+	var ui := Node3D.new()
+	ui.rotation.y = -rotation.y
+	add_child(ui)
 	_bubble = Mat.label3d("", 40, Palette.INK, Palette.CREAM)
 	_bubble.outline_size = 22
-	_bubble.position = Vector3(0, 2.55, 0)
-	add_child(_bubble)
+	_bubble.position = Vector3(0, 2.35, 0)
+	ui.add_child(_bubble)
 	var q := BoxMesh.new()
 	q.size = Vector3(1.0, 0.1, 0.02)
-	_bar_bg = Mat.mesh(q, Color(0.17, 0.11, 0.08, 0.7), Vector3(0, 2.05, 0))
+	_bar_bg = Mat.mesh(q, Color(0.17, 0.11, 0.08, 0.7), Vector3(0, 1.9, 0))
 	_bar_bg.top_level = false
-	add_child(_bar_bg)
-	_bar = Mat.mesh(q, Palette.LEAF, Vector3(0, 2.05, 0.015))
-	add_child(_bar)
+	ui.add_child(_bar_bg)
+	_bar = Mat.mesh(q, Palette.LEAF, Vector3(0, 1.9, 0.015))
+	ui.add_child(_bar)
 	var diamond := SphereMesh.new()
 	diamond.radius = 0.16
 	diamond.height = 0.32
 	diamond.radial_segments = 4
 	diamond.rings = 2
-	_marker = Mat.mesh(diamond, Palette.TURMERIC, Vector3(0, 3.2, 0), 1.2)
-	add_child(_marker)
+	_marker = Mat.mesh(diamond, Palette.TURMERIC, Vector3(0, 2.95, 0), 1.2)
+	ui.add_child(_marker)
 	refresh()
 
 
@@ -95,6 +117,10 @@ func clear_order(happy: bool) -> void:
 	order = {}
 	original = {}
 	_react = 1.0 if happy else -1.0
+	if _character:
+		_character.emote("emote-yes" if happy else "emote-no", 1.0)
+	for g in _guests:
+		g.emote("emote-yes", 1.2)
 	refresh()
 
 
@@ -119,13 +145,12 @@ func _process(dt: float) -> void:
 		_bar.scale.x = maxf(f, 0.001)
 		_bar.position.x = -(1.0 - f) * 0.5
 		_bar.material_override = Mat.flat(Palette.LEAF if f > 0.5 else (Palette.TURMERIC if f > 0.25 else Palette.DANGER))
-		_marker.position.y = 3.2 + sin(_t * 4.0) * 0.12
+		_marker.position.y = 2.95 + sin(_t * 4.0) * 0.12
 		_marker.rotation.y += dt * 2.0
 	if _react != 0.0:
-		var s := signf(_react)
-		_react = move_toward(_react, 0.0, dt * 1.5)
-		_model.position.y = absf(sin(_t * 18.0)) * 0.25 * absf(_react) if s > 0 else 0.0
-		_model.rotation.z = sin(_t * 30.0) * 0.15 * absf(_react) if s < 0 else 0.0
+		_react = move_toward(_react, 0.0, dt)
+		if _react == 0.0 and _character and get_meta("sit", false):
+			_character.play("sit")
 
 
 func prompt() -> String:

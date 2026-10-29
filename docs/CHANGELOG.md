@@ -29,6 +29,12 @@ Quy định môn học: mọi thay đổi so với GDD trong A02 phải được
 | 2026-10-29 | Nhà trong Chợ Đêm | Cao 2,2–3,0 m → 1,9–2,5 m, thêm bóng xuyên tường cho người bán | Người chơi bị khối nhà che khuất ở góc camera 3/4 | ảnh `docs/images/cho-dem.png` |
 | 2026-10-29 | Hiệu năng | Mỗi ô nhà là một mesh → gộp mesh tĩnh theo vật liệu | 864 → 349 draw call ở Chợ Đêm | `world/static_batcher.gd` |
 
+| 2026-10-29 | Hình ảnh | Khối cơ bản dựng bằng code → **asset Kenney (CC0) + 2 xe máy Poly Pizza (CC BY 3.0)** | Nhóm cho phép dùng asset ngoài; bản cũ trông thô. Nhân vật có hoạt cảnh đi/chạy/ngồi/vui/buồn | ảnh `docs/images/` |
+| 2026-10-29 | Renderer | Compatibility (OpenGL) → **Forward+ (Vulkan)** trên PC, có SSAO, glow, bóng mềm; Web và máy không có Vulkan tự lùi về OpenGL với ánh sáng chỉnh riêng | Chất lượng hình | `world/level.gd: _build_environment` |
+| 2026-10-29 | Màn chơi | Khối nhà giữa bản đồ ở Chợ Sáng, Phố Cổ, Chợ Đêm → **dãy sạp chợ có mái bạt sọc** (vẫn chặn đường và tầm nhìn như cũ, cao 2,1 m) | Nhà cao giữa bản đồ che người chơi ở góc camera 3/4; chợ hợp bối cảnh hơn. Hẻm Nhà giữ khối nhà | `tests/patrol_test.tscn` vẫn đạt |
+| 2026-10-29 | Camera | Độ cao 13,5 m / lùi 9 m → **11,5 m / 10 m** | Nhìn mặt tiền nhà và nhân vật rõ hơn | |
+| 2026-10-29 | Menu | Minh hoạ 2D vẽ bằng code → **cảnh chợ 3D thật, camera lia chậm** | Đồng nhất với hình trong game | `world/menu_diorama.gd` |
+
 ## Cần làm sau playtest người thật
 
 Thêm dòng vào bảng trên cho mỗi thay đổi rút ra từ [PLAYTEST.md](PLAYTEST.md).

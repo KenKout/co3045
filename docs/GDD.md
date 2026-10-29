@@ -385,9 +385,10 @@ Hệ thống thiết kế chi tiết (token màu, chữ, khoảng cách, trạng
 
 ### 6.1 Hướng nghệ thuật
 
-- **Low-poly phẳng**, mọi mô hình dựng từ khối cơ bản (hộp, trụ 5–10 cạnh, cầu ít mặt) và vật liệu một màu. Không dùng texture, nên không có asset bên ngoài.
-- **Bảng màu Sài Gòn:** tường vàng nghệ, cam đất, xanh ngọc, kem; mái ngói đỏ; vỉa hè màu cát. Đêm dùng xanh chàm và đèn lồng cam.
-- **Đọc được trước, đẹp sau:** đồ vật tương tác (sạp, khách, mâm) có biển chữ nổi; dân phòng có vùng nhìn trên mặt đất; người chơi có bóng xuyên tường khi bị nhà che.
+- **Low-poly kiểu đồ chơi** dựa trên các bộ asset Kenney (CC0): nhà phố City Kit được tô lại màu vàng nghệ, xanh ngọc, hồng đất, kem, xanh bạc hà; nhân vật Mini Characters đầu to có hoạt cảnh; đồ ăn từ Food Kit; bàn ghế nhựa từ Furniture Kit; xe máy từ Poly Pizza (CC BY 3.0).
+- **Bản sắc Việt** do nhóm dựng thêm: nón lá, đòn gánh và thúng, dãy sạp chợ mái bạt sọc, ghế nhựa, cây cau/dừa, gạch lát vỉa hè đỏ-xám.
+- **Ánh sáng:** Forward+ với bóng mềm, SSAO, glow nhẹ; đêm dùng ánh trăng xanh và đèn lồng cam ấm.
+- **Đọc được trước, đẹp sau:** sạp, khách, mâm có biển chữ nổi; dân phòng có vùng nhìn trên mặt đất; mỗi người chơi có vòng màu dưới chân; nhà cao chỉ ở viền bản đồ, giữa bản đồ là sạp chợ thấp để camera không bị che.
 
 Bảng màu (trích từ `ui/palette.gd`):
 
@@ -471,7 +472,7 @@ Ba bus âm thanh (Master, Music, SFX) chỉnh riêng trong Cài đặt.
 
 ### 7.1 Engine và lý do chọn
 
-**Godot 4.7 (renderer Compatibility / OpenGL 3).**
+**Godot 4.7 (renderer Forward+ / Vulkan trên PC, tự lùi về Compatibility / OpenGL 3; Web dùng WebGL 2).**
 
 | Tiêu chí | Godot 4.7 | Unity 6 | Unreal 5 |
 |---|---|---|---|
@@ -479,10 +480,10 @@ Ba bus âm thanh (Master, Music, SFX) chỉnh riêng trong Cài đặt.
 | Chạy và build không cần GUI (CI, máy không có GPU) | Có: `--headless --export-release` | Cần license trong batch mode | Nặng |
 | Mạng có sẵn | High-level multiplayer (ENet, RPC) | Netcode for GameObjects (gói riêng) | Có, phức tạp |
 | Vật lý | Jolt Physics tích hợp sẵn | PhysX | Chaos |
-| Kích thước bản build | ~75 MB (Linux), ~110 MB (Windows) | 100+ MB | 300+ MB |
+| Kích thước bản build | ~85 MB (Linux), ~120 MB (Windows) | 100+ MB | 300+ MB |
 | Phù hợp game low-poly nhỏ, nhóm 3–4 người | Tốt | Tốt | Thừa |
 
-Renderer Compatibility chạy được trên GPU tích hợp và trong trình duyệt (WebGL 2).
+Máy không hỗ trợ Vulkan tự chạy bằng OpenGL 3; ánh sáng có bộ thông số riêng cho từng renderer.
 
 ### 7.2 Kiến trúc
 
@@ -540,8 +541,10 @@ Chơi đơn dùng `OfflineMultiplayerPeer`, nên code chơi đơn và chơi mạ
 
 | Asset | Nguồn | Giấy phép |
 |---|---|---|
-| Mô hình 3D (nhà, người, sạp, xe, cây...) | Dựng bằng code từ khối cơ bản (`world/*.gd`) | Của nhóm |
-| Hình minh hoạ menu | Vẽ bằng code (`ui/backdrop.gd`) | Của nhóm |
+| Nhà phố, đường, cây, đồ ăn, bàn ghế, nhân vật, đèn lồng | Kenney (9 bộ) | CC0 1.0 |
+| Xe máy (2 mẫu) | MiniPoly qua Poly Pizza | CC BY 3.0 |
+| Nón lá, đòn gánh, sạp chợ, mái bạt, bố cục | Dựng bằng code (`world/*.gd`) | Của nhóm |
+| Nền menu | Cảnh 3D thật (`world/menu_diorama.gd`) | Của nhóm |
 | Biểu tượng HUD (món hàng, sao) | Vẽ bằng code (`ui/widgets.gd`) | Của nhóm |
 | Nhạc và hiệu ứng âm thanh | Tổng hợp bằng `tools/gen_audio.py` | Của nhóm |
 | Font Baloo 2 (tiêu đề), Nunito (nội dung) | Google Fonts | SIL Open Font License 1.1 |
@@ -594,7 +597,7 @@ Chi tiết ở [CREDITS.md](../CREDITS.md).
 | Mạng lỗi lúc demo | Không demo được co-op | Chơi đơn offline chạy cùng core loop; test tự động 3 máy trên 127.0.0.1 |
 | Vật lý đồng bộ lệch giữa các máy | Thúng lắc khác nhau | Mỗi máy tự mô phỏng thúng của mình; host chỉ quyết định inventory |
 | Cân bằng sai khi người thật chơi | Quá khó / quá dễ | Mọi số ở một file (`balance.gd`); bảng mô phỏng chạy lại trong 1 giây |
-| Máy chấm không có GPU rời | FPS thấp | Renderer Compatibility; gộp mesh tĩnh (864 → 349 draw call ở Chợ Đêm) |
+| Máy chấm không có GPU rời / không có Vulkan | FPS thấp | Godot tự lùi về OpenGL; gộp mesh tĩnh theo vật liệu (~500 draw call ở Chợ Đêm) |
 
 ---
 

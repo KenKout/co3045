@@ -12,7 +12,7 @@ Quy định môn học yêu cầu khai báo mọi việc dùng công cụ AI, k�
 
 - Không có hình ảnh, âm thanh hay mô hình nào được tạo bằng mô hình sinh ảnh/âm thanh.
 - Âm thanh được tạo bằng thuật toán trong `game/tools/gen_audio.py`. Script này do AI viết.
-- Mô hình 3D và minh hoạ menu được dựng bằng code do AI viết.
+- Mô hình 3D chính lấy từ Kenney (CC0) và Poly Pizza (CC BY 3.0), xem CREDITS.md. AI chọn, tải và ghép các asset này; phần dựng thêm (nón lá, đòn gánh, quầy chợ, mái bạt) là code do AI viết.
 
 ## Trách nhiệm của nhóm
 

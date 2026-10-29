@@ -40,6 +40,8 @@ var _repath_cd := 0.0
 var _look_dir := 1.0
 
 var _cone: MeshInstance3D
+var _character: CharacterModel
+var _last_pos := Vector3.ZERO
 var _alert: Label3D
 var _net_pos := Vector3.ZERO
 var _net_yaw := 0.0
@@ -57,12 +59,9 @@ func setup(i: int, owner_level: Node, grid: GridNav, cells: Array) -> void:
 
 
 func _ready() -> void:
-	add_child(Mat.cyl(0.27, 0.34, 1.0, Color("6b8f4e"), Vector3(0, 0.75, 0), 8))  # olive uniform
-	add_child(Mat.cyl(0.12, 0.14, 0.5, Color("2f3a24"), Vector3(-0.12, 0.25, 0), 6))
-	add_child(Mat.cyl(0.12, 0.14, 0.5, Color("2f3a24"), Vector3(0.12, 0.25, 0), 6))
-	add_child(Mat.sphere(0.24, Color("d9a47c"), Vector3(0, 1.45, 0), 8))
-	add_child(Mat.cyl(0.2, 0.27, 0.16, Color("55703f"), Vector3(0, 1.66, 0), 8))  # cap
-	add_child(Mat.box(Vector3(0.5, 0.1, 0.08), Color("c0392b"), Vector3(0, 1.05, -0.3)))  # armband
+	_character = CharacterModel.new(Models.PATROL_CHARACTER, 1.5)
+	add_child(_character)
+	add_child(Mat.box(Vector3(0.12, 0.12, 0.3), Color("c0392b"), Vector3(-0.36, 0.72, 0)))  # red armband
 	_cone = MeshInstance3D.new()
 	_cone.mesh = _build_cone_mesh()
 	_cone.position.y = 0.06
@@ -295,6 +294,9 @@ func _process(dt: float) -> void:
 		global_position = global_position.lerp(_net_pos, minf(1.0, dt * 12.0))
 		_yaw = lerp_angle(_yaw, _net_yaw, minf(1.0, dt * 12.0))
 	rotation.y = _yaw
+	var moved := Vector2(global_position.x - _last_pos.x, global_position.z - _last_pos.z).length() / maxf(dt, 0.0001)
+	_last_pos = global_position
+	_character.locomote(moved, dt)
 	var s := current_state()
 	_cone.material_override = Mat.flat(CONE_COLORS.get(s, CONE_COLORS[&"patrol"]))
 	_alert.visible = s == &"chase" or s == &"suspicious"

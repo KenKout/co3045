@@ -66,4 +66,4 @@ Trạng thái không chỉ dựa vào màu: thanh lắc có vạch ngưỡng, đ
 
 ## Chuyển động
 
-Một chuyển động chính có chủ đích ở menu: người bán đi qua phố với hai thúng lắc theo đúng mô hình con lắc trong game (`ui/backdrop.gd`). Còn lại: sao bật lần lượt ở màn hình kết quả (ease-out back 0,25 s), màn hình kết quả mờ dần vào (expo out 0,35 s), chữ nổi 3D bật lên rồi bay lên (1,1 s).
+Một chuyển động chính ở menu: cảnh chợ 3D thật với camera lia chậm và một người bán gánh hàng đi qua (`world/menu_diorama.gd`). Còn lại: sao bật lần lượt ở màn hình kết quả (ease-out back 0,25 s), màn hình kết quả mờ dần vào (expo out 0,35 s), chữ nổi 3D bật lên rồi bay lên (1,1 s).

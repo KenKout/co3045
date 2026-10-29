@@ -12,10 +12,12 @@ const MainMenuScript := preload("res://ui/main_menu.gd")
 const LobbyScript := preload("res://ui/lobby.gd")
 const LevelSelectScript := preload("res://ui/level_select.gd")
 const ResultScript := preload("res://ui/result.gd")
+const DioramaScript := preload("res://world/menu_diorama.gd")
 
 var state := State.MENU
 var main: Node  # set by scenes/main.gd
 var level: Node3D
+var diorama: Node3D
 var current_level_id := 0
 var last_result := {}
 var cli := {}  # parsed "--key=value" user args (used by automated tests)
@@ -70,6 +72,7 @@ func _set_state(s: State) -> void:
 # ---------------------------------------------------------------- screens
 func show_menu() -> void:
 	_free_level()
+	_ensure_diorama()
 	get_tree().paused = false
 	_set_state(State.MENU)
 	main.show_screen(MainMenuScript.new())
@@ -78,6 +81,7 @@ func show_menu() -> void:
 
 func show_lobby() -> void:
 	_free_level()
+	_ensure_diorama()
 	get_tree().paused = false
 	_set_state(State.LOBBY)
 	main.show_screen(LobbyScript.new())
@@ -85,6 +89,7 @@ func show_lobby() -> void:
 
 
 func show_level_select() -> void:
+	_ensure_diorama()
 	_set_state(State.MENU)
 	main.show_screen(LevelSelectScript.new())
 
@@ -107,6 +112,7 @@ func host_start_level(level_id: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _begin_level(level_id: int, rng_seed: int) -> void:
 	_free_level()
+	_free_diorama()
 	get_tree().paused = false
 	current_level_id = level_id
 	_set_state(State.PLAYING)
@@ -146,6 +152,19 @@ func _free_level() -> void:
 		level.queue_free()
 		main.world.remove_child(level)
 	level = null
+
+
+func _ensure_diorama() -> void:
+	if not is_instance_valid(diorama):
+		diorama = DioramaScript.new()
+		diorama.name = "Diorama"
+		main.world.add_child(diorama)
+
+
+func _free_diorama() -> void:
+	if is_instance_valid(diorama):
+		diorama.queue_free()
+	diorama = null
 
 
 func _on_session_ended(reason: String) -> void:

@@ -5,9 +5,8 @@ extends Control
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Palette.theme
-	add_child(Backdrop.new())
 	var dim := ColorRect.new()
-	dim.color = Color(Palette.CREAM, 0.55)
+	dim.color = Color(Palette.CREAM, 0.42)
 	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(dim)
 	var v := VBoxContainer.new()

@@ -38,8 +38,8 @@ func _ready() -> void:
 	table.top_level = true
 	add_child(table)
 	table.global_position = home - Vector3(0, 0.95, 0)
-	table.add_child(Mat.box(Vector3(1.8, 0.1, 1.2), Color("8a5a36"), Vector3(0, 0.85, 0)))
-	table.add_child(Mat.box(Vector3(1.6, 0.8, 1.0), Color("6b4f3a"), Vector3(0, 0.4, 0)))
+	var t_model := Models.fitted("furniture-kit", "tableCrossCloth", 1.8)
+	table.add_child(t_model)
 	var body := StaticBody3D.new()
 	body.collision_layer = MapBuilder.LAYER_WORLD
 	var cs := CollisionShape3D.new()
@@ -54,10 +54,15 @@ func _ready() -> void:
 	table.add_child(sign)
 	_visual = Node3D.new()
 	add_child(_visual)
-	_visual.add_child(Mat.cyl(0.55, 0.55, 0.06, Color("c0392b"), Vector3.ZERO, 14))
-	_visual.add_child(Mat.cyl(0.15, 0.15, 0.12, Color("f2a541"), Vector3(0.22, 0.08, 0.1), 8))
-	_visual.add_child(Mat.cyl(0.13, 0.13, 0.1, Color("7bb662"), Vector3(-0.2, 0.07, 0.12), 8))
-	_visual.add_child(Mat.sphere(0.14, Color("f5e6c8"), Vector3(0.0, 0.1, -0.22), 7))
+	var plate := Models.fitted("food-kit", "plate", 1.1)
+	_visual.add_child(plate)
+	var dishes := [["pot-stew", 0.38, Vector3(0.2, 0.03, 0.12)], ["cake", 0.36, Vector3(-0.22, 0.03, 0.1)],
+		["dim-sum", 0.14, Vector3(0.0, 0.03, -0.25)], ["rice-ball", 0.12, Vector3(0.18, 0.03, -0.22)],
+		["bowl", 0.24, Vector3(-0.2, 0.03, -0.2)]]
+	for d in dishes:
+		var m := Models.fitted("food-kit", d[0], d[1])
+		m.position = d[2]
+		_visual.add_child(m)
 	for i in 2:
 		var pole := Mat.cyl(0.03, 0.03, 1.0, Color("c8a165"), Vector3.ZERO, 5)
 		pole.top_level = true

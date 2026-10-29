@@ -18,6 +18,7 @@ var _target_pos := Vector3.ZERO
 var _target_yaw := 0.0
 var _wheel_spin := 0.0
 var _wheels: Array[Node3D] = []
+const SCOOTER_YAW := PI  # model's nose points +Z; our forward is -Z
 
 
 func setup(i: int, z: float, direction: int, cruise_speed: float, x: float, bounds: Vector2, color: Color) -> void:
@@ -35,20 +36,22 @@ func setup(i: int, z: float, direction: int, cruise_speed: float, x: float, boun
 	set_meta("color", color)
 
 
+const SCOOTERS := ["res://assets/polypizza/scooter_blue.glb", "res://assets/polypizza/scooter_purple.glb"]
+const RIDERS := ["character-male-b", "character-female-e", "character-male-f", "character-female-b"]
+
+
 func _ready() -> void:
-	var c: Color = get_meta("color")
-	add_child(Mat.box(Vector3(0.36, 0.45, 1.4), c, Vector3(0, 0.6, 0)))
-	add_child(Mat.box(Vector3(0.3, 0.12, 0.6), Color("2b1d14"), Vector3(0, 0.88, 0.2)))
-	add_child(Mat.box(Vector3(0.7, 0.06, 0.06), Color("3b3b3b"), Vector3(0, 1.05, -0.55)))
-	for z in [-0.55, 0.55]:
-		var wheel := Mat.cyl(0.28, 0.28, 0.12, Color("1d1d1d"), Vector3(0, 0.28, z), 10)
-		wheel.rotation.z = PI / 2
-		add_child(wheel)
-		_wheels.append(wheel)
-	# rider + headlight
-	add_child(Mat.cyl(0.2, 0.25, 0.65, Color("3d5a80"), Vector3(0, 1.25, 0.15), 7))
-	add_child(Mat.sphere(0.2, Color("f2f2f2"), Vector3(0, 1.72, 0.15), 8))
-	add_child(Mat.sphere(0.09, Color("fff3b0"), Vector3(0, 0.8, -0.72), 6, 2.5))
+	var idx := int(name.trim_prefix("Bike"))
+	var bike := Models.fitted_path(SCOOTERS[idx % SCOOTERS.size()], 1.9)
+	bike.rotation.y = SCOOTER_YAW
+	add_child(bike)
+	var rider := CharacterModel.new(RIDERS[idx % RIDERS.size()], 1.3)
+	rider.position = Vector3(0, 0.42, 0.25)
+	add_child(rider)
+	rider.play("sit")
+	# helmet (mũ bảo hiểm)
+	add_child(Mat.sphere(0.34, get_meta("color"), Vector3(0, 1.48, 0.25), 10))
+	add_child(Mat.sphere(0.09, Color("fff3b0"), Vector3(0, 0.85, -0.95), 6, 3.0))
 
 
 ## Host AI step. obstacles_x: x positions of things in this lane (players, other bikes).
@@ -90,6 +93,5 @@ func _process(dt: float) -> void:
 		# Dead reckoning between 20 Hz snapshots, then ease toward the corrected pose.
 		_target_pos.x += speed * dir * dt
 		position = position.lerp(_target_pos, minf(1.0, dt * 12.0))
-	_wheel_spin += speed * dt / 0.28
-	for w in _wheels:
-		w.rotation.x = _wheel_spin
+	# lean a little when braking hard
+	rotation.x = lerpf(rotation.x, 0.0, minf(1.0, dt * 6.0))

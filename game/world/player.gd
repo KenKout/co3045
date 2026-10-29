@@ -35,7 +35,7 @@ var _pole: Node3D
 var _ropes: Array[Node3D] = []
 var _basket_items: Array[Node3D] = []
 var _label: Label3D
-var _body_mesh: MeshInstance3D
+var _character: CharacterModel
 
 
 func setup(id: int, slot_index: int, player_name: String, owner_level: Node) -> void:
@@ -63,51 +63,60 @@ func _ready() -> void:
 	floor_snap_length = 0.3
 
 
+const PLAYER_CHARACTERS := ["character-female-c", "character-male-e", "character-female-a", "character-male-c"]
+const SHOULDER_Y := 0.92
+
+
 func _build_model() -> void:
 	var c: Color = Palette.PLAYER_COLORS[slot % Palette.PLAYER_COLORS.size()]
 	_model = Node3D.new()
 	add_child(_model)
-	_body_mesh = Mat.cyl(0.26, 0.36, 1.0, c, Vector3(0, 0.75, 0), 8)
-	_model.add_child(_body_mesh)
-	# X-ray silhouette so a vendor stays visible behind buildings.
-	var body_mat: StandardMaterial3D = _body_mesh.material_override.duplicate()
-	var ghost := StandardMaterial3D.new()
-	ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ghost.no_depth_test = true
-	ghost.albedo_color = Color(c, 0.35)
-	ghost.render_priority = -1
-	body_mat.next_pass = ghost
-	_body_mesh.material_override = body_mat
-	_model.add_child(Mat.cyl(0.12, 0.14, 0.5, Color("3b2f2a"), Vector3(-0.12, 0.25, 0), 6))
-	_model.add_child(Mat.cyl(0.12, 0.14, 0.5, Color("3b2f2a"), Vector3(0.12, 0.25, 0), 6))
-	_model.add_child(Mat.sphere(0.24, Color("e0b089"), Vector3(0, 1.45, 0), 8))
-	# nón lá (conical hat)
-	_model.add_child(Mat.cyl(0.0, 0.48, 0.32, Color("e9d8a6"), Vector3(0, 1.72, 0), 10))
-	# shoulder pole along the facing axis (-Z), slightly bowed by weight
+	_character = CharacterModel.new(PLAYER_CHARACTERS[slot % PLAYER_CHARACTERS.size()], 1.45)
+	_model.add_child(_character)
+	# nón lá (conical hat) on the big chibi head
+	var hat := Mat.cyl(0.0, 0.5, 0.3, Color("ecd9a0"), Vector3(0, 1.5, 0.02), 12)
+	_model.add_child(hat)
+	_model.add_child(Mat.cyl(0.5, 0.5, 0.025, Color("cbb37a"), Vector3(0, 1.36, 0.02), 12))
+	# player-coloured ring on the ground: who is who at a glance
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.42
+	torus.outer_radius = 0.52
+	torus.rings = 24
+	torus.ring_segments = 6
+	ring.mesh = torus
+	ring.scale = Vector3(1, 0.15, 1)
+	ring.position.y = 0.03
+	ring.material_override = Mat.flat(c, 0.6)
+	add_child(ring)
+	# shoulder pole along the facing axis (-Z)
 	_pole = Node3D.new()
-	_pole.position = Vector3(0.18, 1.32, 0)
+	_pole.position = Vector3(0.24, SHOULDER_Y, 0)
 	_model.add_child(_pole)
-	var pole_mesh := Mat.box(Vector3(0.07, 0.07, Balance.POLE_HALF * 2.0 + 0.1), Color("c8a165"))
+	var pole_mesh := Mat.cyl(0.035, 0.035, Balance.POLE_HALF * 2.0 + 0.16, Color("c8a165"), Vector3.ZERO, 6)
+	pole_mesh.rotation.x = PI / 2
 	_pole.add_child(pole_mesh)
 	for i in 2:
 		var rope := Node3D.new()
 		rope.position = Vector3(0, 0, -Balance.POLE_HALF if i == Carrier.FRONT else Balance.POLE_HALF)
 		_pole.add_child(rope)
-		var L := Balance.ROPE_LENGTH
-		for dx in [-0.16, 0.16]:
-			rope.add_child(Mat.cyl(0.012, 0.012, L, Color("6b4f3a"), Vector3(dx, -L / 2.0, 0), 4))
-		var basket := Mat.cyl(0.3, 0.22, 0.26, Color("a87b4f"), Vector3(0, -L - 0.1, 0), 9)
+		var L := Balance.ROPE_LENGTH * 0.85
+		for a in 3:
+			var ang := TAU * a / 3.0
+			var foot := Vector3(cos(ang) * 0.19, -L, sin(ang) * 0.19)
+			var strand := Mat.cyl(0.008, 0.008, foot.length(), Color("5a4232"), foot / 2.0, 4)
+			strand.basis = Basis(Quaternion(Vector3.DOWN, foot.normalized()))
+			rope.add_child(strand)
+		var basket := Models.fitted("food-kit", "steamer", 0.46)
+		basket.position = Vector3(0, -L - 0.2, 0)
 		rope.add_child(basket)
-		var rim := Mat.cyl(0.31, 0.31, 0.05, Color("7a5235"), Vector3(0, -L + 0.03, 0), 9)
-		rope.add_child(rim)
 		var items := Node3D.new()
-		items.position = Vector3(0, -L + 0.02, 0)
+		items.position = Vector3(0, -L - 0.04, 0)
 		rope.add_child(items)
 		_basket_items.append(items)
 		_ropes.append(rope)
 	_label = Mat.label3d(display_name, 40, c.lightened(0.35))
-	_label.position = Vector3(0, 2.35, 0)
+	_label.position = Vector3(0, 2.05, 0)
 	add_child(_label)
 
 
@@ -227,8 +236,8 @@ func _update_visuals(dt: float) -> void:
 	_model.rotation.y = _yaw
 	var speed := _vel2.length()
 	_bob += dt * (6.0 + speed * 2.2)
-	_model.position.y = absf(sin(_bob)) * minf(speed, 4.0) * 0.025
-	_model.rotation.z = sin(_bob) * minf(speed, 4.0) * 0.012
+	# the pole bounces with each step
+	_pole.position.y = SHOULDER_Y + absf(sin(_bob)) * minf(speed, 4.0) * 0.012
 	# Pole tilts toward the heavier basket.
 	_pole.rotation.x = clampf(carrier.imbalance_kg() * 0.08, -0.25, 0.25)
 	var inv := _model.global_transform.basis.orthonormalized().inverse()
@@ -238,10 +247,8 @@ func _update_visuals(dt: float) -> void:
 		dir.y = -sqrt(maxf(0.05, 1.0 - dir.x * dir.x - dir.z * dir.z))
 		var local_dir := (inv * dir).normalized()
 		_ropes[i].basis = Basis(Quaternion(Vector3.DOWN, local_dir)) * Basis(Vector3.RIGHT, -_pole.rotation.x)
-	if stunned > 0.0:
-		_body_mesh.visible = fmod(Time.get_ticks_msec() / 90.0, 2.0) < 1.0
-	else:
-		_body_mesh.visible = true
+	_character.visible = stunned <= 0.0 or fmod(Time.get_ticks_msec() / 90.0, 2.0) < 1.0
+	_character.locomote(speed, dt)
 	_label.text = display_name + (" · đang núp" if hidden_in_awning else "")
 
 

@@ -3,7 +3,7 @@ extends Camera3D
 ## 3/4 top-down camera that follows the local player with critically-damped smoothing
 ## and trauma-based screen shake (offset = max * trauma^2 * noise).
 
-const OFFSET := Vector3(0, 13.5, 9.0)
+var OFFSET := Vector3(0, 11.5, 10.0)
 const SMOOTH := 5.0
 const MAX_SHAKE := 0.45
 const TRAUMA_DECAY := 1.6
@@ -18,6 +18,8 @@ var _t := 0.0
 
 func _ready() -> void:
 	fov = 50.0
+	if Game.cli.has("zoom"):
+		OFFSET *= float(Game.cli["zoom"])
 	_noise.frequency = 2.5
 	if target:
 		_focus = target.global_position

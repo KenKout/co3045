@@ -10,7 +10,22 @@ var _first: Button
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Palette.theme
-	add_child(Backdrop.new())
+	# left-side cream scrim so the title and buttons read over the 3D street
+	var scrim := TextureRect.new()
+	var grad := Gradient.new()
+	grad.set_color(0, Color(Palette.CREAM, 0.94))
+	grad.set_color(1, Color(Palette.CREAM, 0.0))
+	grad.add_point(0.55, Color(Palette.CREAM, 0.8))
+	var gt := GradientTexture2D.new()
+	gt.gradient = grad
+	gt.width = 512
+	gt.height = 4
+	scrim.texture = gt
+	scrim.stretch_mode = TextureRect.STRETCH_SCALE
+	scrim.anchor_right = 0.62
+	scrim.anchor_bottom = 1.0
+	scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(scrim)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
