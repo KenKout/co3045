@@ -1,0 +1,154 @@
+extends Node
+## Game flow and scene management: menu -> lobby -> shift (level) -> result.
+## Screens are swapped inside the Main scene; the level lives under Main/World so that
+## its node paths are identical on every peer (required for RPCs).
+
+signal state_changed(state: State)
+
+enum State { MENU, LOBBY, PLAYING, RESULT }
+
+const LevelScript := preload("res://world/level.gd")
+const MainMenuScript := preload("res://ui/main_menu.gd")
+const LobbyScript := preload("res://ui/lobby.gd")
+const LevelSelectScript := preload("res://ui/level_select.gd")
+const ResultScript := preload("res://ui/result.gd")
+
+var state := State.MENU
+var main: Node  # set by scenes/main.gd
+var level: Node3D
+var current_level_id := 0
+var last_result := {}
+var cli := {}  # parsed "--key=value" user args (used by automated tests)
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_register_inputs()
+	for a in OS.get_cmdline_user_args():
+		var kv := a.trim_prefix("--").split("=", true, 1)
+		cli[kv[0]] = kv[1] if kv.size() > 1 else "1"
+	Net.session_ended.connect(_on_session_ended)
+	Net.roster_changed.connect(_on_roster_changed)
+
+
+func _register_inputs() -> void:
+	var keys := {
+		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
+		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
+		"run": [KEY_SHIFT], "brace": [KEY_SPACE], "interact": [KEY_E, KEY_ENTER],
+		"pause": [KEY_ESCAPE, KEY_P],
+	}
+	var pads := {
+		"interact": [JOY_BUTTON_A], "brace": [JOY_BUTTON_B], "run": [JOY_BUTTON_RIGHT_SHOULDER],
+		"pause": [JOY_BUTTON_START],
+	}
+	for action in keys:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action, 0.25)
+		for k in keys[action]:
+			var e := InputEventKey.new()
+			e.physical_keycode = k
+			InputMap.action_add_event(action, e)
+		for b in pads.get(action, []):
+			var j := InputEventJoypadButton.new()
+			j.button_index = b
+			InputMap.action_add_event(action, j)
+	for pair in [["move_left", JOY_AXIS_LEFT_X, -1.0], ["move_right", JOY_AXIS_LEFT_X, 1.0],
+			["move_up", JOY_AXIS_LEFT_Y, -1.0], ["move_down", JOY_AXIS_LEFT_Y, 1.0]]:
+		var m := InputEventJoypadMotion.new()
+		m.axis = pair[1]
+		m.axis_value = pair[2]
+		InputMap.action_add_event(pair[0], m)
+
+
+func _set_state(s: State) -> void:
+	state = s
+	Net.accepting = s != State.PLAYING
+	state_changed.emit(s)
+
+
+# ---------------------------------------------------------------- screens
+func show_menu() -> void:
+	_free_level()
+	get_tree().paused = false
+	_set_state(State.MENU)
+	main.show_screen(MainMenuScript.new())
+	Audio.music("music_menu")
+
+
+func show_lobby() -> void:
+	_free_level()
+	get_tree().paused = false
+	_set_state(State.LOBBY)
+	main.show_screen(LobbyScript.new())
+	Audio.music("music_menu")
+
+
+func show_level_select() -> void:
+	_set_state(State.MENU)
+	main.show_screen(LevelSelectScript.new())
+
+
+func back_from_level() -> void:
+	if Net.online:
+		show_lobby()
+	else:
+		show_menu()
+
+
+# ---------------------------------------------------------------- level flow
+## Host (or solo player) starts a shift for everybody.
+func host_start_level(level_id: int) -> void:
+	if not Net.is_host():
+		return
+	_begin_level.rpc(level_id, randi())
+
+
+@rpc("authority", "call_local", "reliable")
+func _begin_level(level_id: int, rng_seed: int) -> void:
+	_free_level()
+	get_tree().paused = false
+	current_level_id = level_id
+	_set_state(State.PLAYING)
+	main.clear_screen()
+	level = LevelScript.new()
+	level.name = "Level"
+	level.setup(level_id, rng_seed, Net.sorted_ids())
+	main.world.add_child(level)
+	level.finished.connect(_on_level_finished)
+	main.fade_in()
+
+
+func _on_level_finished(result: Dictionary) -> void:
+	last_result = result
+	if result.get("won", false):
+		Save.record_stars(current_level_id, int(result.get("stars", 0)))
+	_set_state(State.RESULT)
+	var screen := ResultScript.new()
+	screen.result = result
+	main.show_screen(screen)
+
+
+func restart_level() -> void:
+	host_start_level(current_level_id)
+
+
+func next_level() -> void:
+	host_start_level(mini(current_level_id + 1, Levels.count() - 1))
+
+
+func _free_level() -> void:
+	if is_instance_valid(level):
+		level.queue_free()
+		main.world.remove_child(level)
+	level = null
+
+
+func _on_session_ended(reason: String) -> void:
+	show_menu()
+	main.toast(reason)
+
+
+func _on_roster_changed() -> void:
+	if is_instance_valid(level):
+		level.sync_roster(Net.sorted_ids())

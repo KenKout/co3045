@@ -1,0 +1,137 @@
+extends Node
+## Root of the running game: holds the 3D world, the screen layer and the fade/toast overlay.
+## Also hosts the command-line automation used by the headless test scripts:
+##   --solo=<level>            start a solo shift immediately
+##   --host[=<players>]        open a LAN room; start level --level when <players> joined
+##   --join=<ip>               join a room
+##   --bot[=run]               autopilot the local vendor
+##   --quit-after=<seconds>    print a summary and quit
+##   --shot=<path>[,<path>]    save screenshots at --shot-at=<s>[,<s>] seconds
+
+var world: Node3D
+var screen_layer: CanvasLayer
+var overlay: CanvasLayer
+var _current: Control
+var _fade: ColorRect
+var _toast: PanelContainer
+var _toast_label: Label
+var _t := 0.0
+var _shots := []
+
+
+func _ready() -> void:
+	Game.main = self
+	world = Node3D.new()
+	world.name = "World"
+	add_child(world)
+	screen_layer = CanvasLayer.new()
+	screen_layer.layer = 10
+	add_child(screen_layer)
+	overlay = CanvasLayer.new()
+	overlay.layer = 20
+	overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(overlay)
+	_fade = ColorRect.new()
+	_fade.color = Palette.INK
+	_fade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	overlay.add_child(_fade)
+	_toast = PanelContainer.new()
+	_toast.theme = Palette.theme
+	_toast.add_theme_stylebox_override("panel", Palette.box(Palette.CREAM))
+	_toast_label = Palette.label("", 20, Palette.INK, true)
+	_toast.add_child(_toast_label)
+	_toast.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_toast.position.y = -40
+	_toast.modulate.a = 0.0
+	overlay.add_child(_toast)
+	Game.show_menu()
+	fade_in()
+	_setup_automation()
+
+
+func show_screen(c: Control) -> void:
+	clear_screen()
+	_current = c
+	screen_layer.add_child(c)
+
+
+func clear_screen() -> void:
+	if is_instance_valid(_current):
+		_current.queue_free()
+	_current = null
+
+
+func fade_in() -> void:
+	_fade.modulate.a = 1.0
+	create_tween().tween_property(_fade, "modulate:a", 0.0, 0.45).set_ease(Tween.EASE_OUT)
+
+
+func toast(text: String) -> void:
+	_toast_label.text = text
+	_toast.modulate.a = 1.0
+	var tw := create_tween()
+	tw.tween_interval(3.5)
+	tw.tween_property(_toast, "modulate:a", 0.0, 0.5)
+
+
+# ---------------------------------------------------------------- automation
+func _setup_automation() -> void:
+	var cli: Dictionary = Game.cli
+	if cli.has("shot"):
+		var paths: PackedStringArray = cli["shot"].split(",")
+		var times: PackedStringArray = cli.get("shot-at", "2").split(",")
+		for i in paths.size():
+			_shots.append([float(times[mini(i, times.size() - 1)]), paths[i]])
+	if cli.has("solo"):
+		Net.start_solo(cli.get("name", "Bot"))
+		Game.host_start_level(int(cli["solo"]))
+	elif cli.has("host"):
+		Net.host(cli.get("name", "Host"))
+		var need := int(cli["host"]) if cli["host"] != "1" else 2
+		Net.roster_changed.connect(func():
+			if Net.player_count() >= need and Game.state != Game.State.PLAYING:
+				print("[auto] %d players in room, starting level" % Net.player_count())
+				Game.host_start_level(int(cli.get("level", "1"))))
+	elif cli.has("join"):
+		Net.join(cli["join"], cli.get("name", "Client"))
+	if cli.has("screen"):
+		match cli["screen"]:
+			"levels": Game.show_level_select()
+			"lobby": Game.show_lobby()
+
+
+func _process(dt: float) -> void:
+	_t += dt
+	for s in _shots.duplicate():
+		if _t >= s[0]:
+			_shots.erase(s)
+			var img := get_viewport().get_texture().get_image()
+			img.save_png(s[1])
+			print("[auto] screenshot ", s[1])
+	if Game.cli.has("quit-after") and _t >= float(Game.cli["quit-after"]):
+		_print_summary()
+		get_tree().quit()
+
+
+func _print_summary() -> void:
+	var lvl: Node = Game.level
+	var info := {"state": Game.State.keys()[Game.state], "peer": multiplayer.get_unique_id(), "roster": Net.player_count(), "fps": Engine.get_frames_per_second()}
+	if is_instance_valid(lvl):
+		info["money"] = lvl.shift.money
+		info["target"] = lvl.shift.target
+		info["time_left"] = snappedf(lvl.shift.time_left, 0.1)
+		info["stats"] = lvl.shift.stats
+		info["players"] = []
+		for p in lvl.players_list():
+			info["players"].append({"id": p.peer_id, "pos": p.global_position.snappedf(0.1), "items": p.carrier.total_items(), "dist": snappedf(p.distance, 0.1)})
+		var orders := 0
+		for c in lvl.customers:
+			if c.has_order():
+				orders += 1
+		info["open_orders"] = orders
+	if not Game.last_result.is_empty():
+		info["result"] = Game.last_result
+	print("[auto] SUMMARY ", JSON.stringify(info))
