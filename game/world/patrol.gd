@@ -15,7 +15,7 @@ signal caught(patrol: Patrol, player: Player)
 
 const STATE_CODES := [&"patrol", &"suspicious", &"chase", &"search", &"cooldown"]
 const CONE_COLORS := {
-	&"patrol": Color(1.0, 0.85, 0.35, 0.22), &"suspicious": Color(1.0, 0.55, 0.15, 0.32),
+	&"patrol": Color(1.0, 0.85, 0.35, 0.32), &"suspicious": Color(1.0, 0.55, 0.15, 0.32),
 	&"chase": Color(0.9, 0.15, 0.1, 0.38), &"search": Color(1.0, 0.55, 0.15, 0.25), &"cooldown": Color(0.6, 0.6, 0.6, 0.12),
 }
 const PERCEPTION_INTERVAL := 0.1

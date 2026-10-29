@@ -289,8 +289,14 @@ func _refresh_orders() -> void:
 			bar.add_theme_stylebox_override("fill", _bar_style(Palette.LEAF if f > 0.5 else (Palette.TURMERIC if f > 0.25 else Palette.DANGER)))
 
 
+var _bar_styles := {}
+
+
 func _bar_style(c: Color) -> StyleBoxFlat:
+	if _bar_styles.has(c):
+		return _bar_styles[c]
 	var sb := StyleBoxFlat.new()
+	_bar_styles[c] = sb
 	sb.bg_color = c
 	sb.set_corner_radius_all(5)
 	return sb

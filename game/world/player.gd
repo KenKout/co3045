@@ -69,6 +69,16 @@ func _build_model() -> void:
 	add_child(_model)
 	_body_mesh = Mat.cyl(0.26, 0.36, 1.0, c, Vector3(0, 0.75, 0), 8)
 	_model.add_child(_body_mesh)
+	# X-ray silhouette so a vendor stays visible behind buildings.
+	var body_mat: StandardMaterial3D = _body_mesh.material_override.duplicate()
+	var ghost := StandardMaterial3D.new()
+	ghost.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ghost.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ghost.no_depth_test = true
+	ghost.albedo_color = Color(c, 0.35)
+	ghost.render_priority = -1
+	body_mat.next_pass = ghost
+	_body_mesh.material_override = body_mat
 	_model.add_child(Mat.cyl(0.12, 0.14, 0.5, Color("3b2f2a"), Vector3(-0.12, 0.25, 0), 6))
 	_model.add_child(Mat.cyl(0.12, 0.14, 0.5, Color("3b2f2a"), Vector3(0.12, 0.25, 0), 6))
 	_model.add_child(Mat.sphere(0.24, Color("e0b089"), Vector3(0, 1.45, 0), 8))

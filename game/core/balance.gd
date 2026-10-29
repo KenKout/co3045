@@ -50,14 +50,13 @@ const PATROL_CATCH_RADIUS := 1.1
 const PATROL_COOLDOWN := 3.0
 const STUN_CAUGHT := 1.5
 const MAX_CATCHES := 3
+const CATCH_FINE := 20
 
 # Co-op tray (mâm cỗ)
-const COOP_REST_DIST := 2.4
 const COOP_SNAP_DIST := 4.2
 const COOP_SPRING := 9.0
 const COOP_DAMP := 4.5
 const COOP_JOIN_WINDOW := 3.0
-const COOP_ORDER_INTERVAL := 55.0
 
 const INTERACT_RADIUS := 2.3
 

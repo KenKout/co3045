@@ -14,7 +14,9 @@ const ROAD := Color("57514f")
 const STRIPE := Color("efe3c8")
 
 
-static func build(root: Node3D, map: Array, night: bool, rng: RandomNumberGenerator) -> void:
+static func build(level_root: Node3D, map: Array, night: bool, rng: RandomNumberGenerator) -> void:
+	# Meshes go into a staging node and are merged per material at the end (StaticBatcher).
+	var root := Node3D.new()
 	var w: int = map[0].length()
 	var h: int = map.size()
 	var t := Balance.TILE
@@ -22,7 +24,7 @@ static func build(root: Node3D, map: Array, night: bool, rng: RandomNumberGenera
 	statics.name = "Statics"
 	statics.collision_layer = LAYER_WORLD
 	statics.collision_mask = 0
-	root.add_child(statics)
+	level_root.add_child(statics)
 
 	# Ground slab (sidewalk) for the whole map.
 	var ground := Mat.box(Vector3(w * t + 30, 1.0, h * t + 30), SIDEWALK_NIGHT if night else SIDEWALK, Vector3(w * t / 2.0, -0.5, h * t / 2.0))
@@ -48,6 +50,7 @@ static func build(root: Node3D, map: Array, night: bool, rng: RandomNumberGenera
 					_lantern(root, statics, p, night)
 				"H":
 					_awning(root, p, rng, night)
+	StaticBatcher.bake(root, level_root)
 
 
 static func _add_box_shape(body: StaticBody3D, size: Vector3, pos: Vector3) -> void:
@@ -109,7 +112,7 @@ static func _build_buildings(root: Node3D, statics: StaticBody3D, map: Array, w:
 					hgt = 4.6 if c.y == 0 else (0.7 if c.y == h - 1 else 2.6)
 					hgt += float((c.x * 7 + c.y * 3) % 3) * 0.35 if c.y == 0 else 0.0
 				else:
-					hgt = 2.2 + float((cells[0].x + cells[0].y) % 3) * 0.4
+					hgt = 1.9 + float((cells[0].x + cells[0].y) % 3) * 0.3
 				var col: Color = WALL_COLORS[(c.x / 2 + c.y * 3 + cells[0].x) % WALL_COLORS.size()]
 				if night:
 					col = col.darkened(0.45)

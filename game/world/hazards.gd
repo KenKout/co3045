@@ -3,7 +3,6 @@ extends Node
 ## resolves hits/catches and replicates poses to peers at 20 Hz.
 
 const SNAPSHOT_HZ := 20.0
-const CATCH_FINE := 20
 const BIKE_COLORS := [Color("d62828"), Color("1d3557"), Color("f4a261"), Color("2a9d8f"), Color("e9c46a"), Color("6d597a")]
 
 var level: Node
@@ -130,7 +129,7 @@ func _on_caught(_patrol: Patrol, pl: Player) -> void:
 		_tray_dropped()
 	pl.carrier.clear()
 	level.broadcast_inventory(pl)
-	level.shift.add_money(-CATCH_FINE)
+	level.shift.add_money(-Balance.CATCH_FINE)
 	_caught_fx.rpc(pl.peer_id, pl.global_position)
 	level.shift.register_catch()
 
@@ -138,7 +137,7 @@ func _on_caught(_patrol: Patrol, pl: Player) -> void:
 @rpc("authority", "call_local", "reliable")
 func _caught_fx(peer: int, pos: Vector3) -> void:
 	Audio.play("caught", 0.0)
-	Fx.float_text(level.entities, "Bị tịch thu! -%s" % Balance.format_money(CATCH_FINE), pos + Vector3(0, 2.4, 0), Color("ff6b5b"), 50)
+	Fx.float_text(level.entities, "Bị tịch thu! -%s" % Balance.format_money(Balance.CATCH_FINE), pos + Vector3(0, 2.4, 0), Color("ff6b5b"), 50)
 	var p: Player = level.get_player(peer)
 	if p and p == level.local_player():
 		p.stunned = Balance.STUN_CAUGHT

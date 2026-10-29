@@ -141,7 +141,7 @@ func _process(dt: float) -> void:
 
 func _print_summary() -> void:
 	var lvl: Node = Game.level
-	var info := {"state": Game.State.keys()[Game.state], "peer": multiplayer.get_unique_id(), "roster": Net.player_count(), "fps": Engine.get_frames_per_second()}
+	var info := {"state": Game.State.keys()[Game.state], "peer": multiplayer.get_unique_id(), "roster": Net.player_count(), "fps": Engine.get_frames_per_second(), "draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "objects": Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), "nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT)}
 	if is_instance_valid(lvl):
 		info["money"] = lvl.shift.money
 		info["target"] = lvl.shift.target
