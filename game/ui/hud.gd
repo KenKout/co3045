@@ -1,0 +1,291 @@
+extends CanvasLayer
+## In-shift HUD: clock and wallet, open orders, basket swing meters, interaction prompt,
+## tutorial coach, toasts and a danger vignette.
+
+var level: Node
+
+var _clock: Label
+var _money: Label
+var _money_bar: Widgets.MoneyBar
+var _catches: Label
+var _orders_box: VBoxContainer
+var _basket_icons: Array = [[], []]
+var _meters: Array = []
+var _tilt: Label
+var _prompt: PanelContainer
+var _prompt_label: Label
+var _coach: PanelContainer
+var _coach_label: Label
+var _coach_step: Label
+var _toast: PanelContainer
+var _toast_label: Label
+var _vignette: ColorRect
+var _hidden_chip: PanelContainer
+var _tray_chip: PanelContainer
+var _tray_label: Label
+var _danger := 0.0
+var _order_sig := ""
+
+const VIGNETTE_SHADER := """
+shader_type canvas_item;
+uniform float strength = 0.0;
+uniform vec4 tint : source_color = vec4(0.7, 0.13, 0.1, 1.0);
+void fragment() {
+	vec2 uv = UV - 0.5;
+	float d = length(uv * vec2(1.0, 0.75));
+	float v = smoothstep(0.32, 0.72, d) * strength;
+	COLOR = vec4(tint.rgb, v);
+}
+"""
+
+
+func _ready() -> void:
+	layer = 5
+	var root := Control.new()
+	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.theme = Palette.theme
+	add_child(root)
+
+	_vignette = ColorRect.new()
+	_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sm := ShaderMaterial.new()
+	var sh := Shader.new()
+	sh.code = VIGNETTE_SHADER
+	sm.shader = sh
+	_vignette.material = sm
+	root.add_child(_vignette)
+
+	# ---- top-left: level, clock, wallet
+	var tl := _panel(root, Control.PRESET_TOP_LEFT, Vector2(20, 18))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	tl.add_child(v)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 14)
+	v.add_child(row)
+	_clock = Palette.heading("0:00", 40)
+	row.add_child(_clock)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", -6)
+	lv.add_child(Palette.label(level.cfg["name"], 20, Palette.INK, true))
+	_catches = Palette.label("", 16, Palette.INK_SOFT)
+	lv.add_child(_catches)
+	row.add_child(lv)
+	_money = Palette.label("", 20, Palette.INK, true)
+	v.add_child(_money)
+	_money_bar = Widgets.MoneyBar.new()
+	v.add_child(_money_bar)
+
+	# ---- top-right: orders
+	var tr := _panel(root, Control.PRESET_TOP_RIGHT, Vector2(-20, 18))
+	tr.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	var ov := VBoxContainer.new()
+	ov.add_theme_constant_override("separation", 6)
+	tr.add_child(ov)
+	ov.add_child(Palette.label("Đơn đang chờ", 18, Palette.INK_SOFT, true))
+	_orders_box = VBoxContainer.new()
+	_orders_box.add_theme_constant_override("separation", 6)
+	ov.add_child(_orders_box)
+
+	# ---- bottom-left: the shoulder pole
+	var bl := _panel(root, Control.PRESET_BOTTOM_LEFT, Vector2(20, -18))
+	bl.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 6)
+	bl.add_child(bv)
+	var head := HBoxContainer.new()
+	head.add_child(Palette.label("Đòn gánh", 18, Palette.INK_SOFT, true))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	_tilt = Palette.label("", 16, Palette.INK_SOFT)
+	head.add_child(_tilt)
+	bv.add_child(head)
+	for i in 2:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 6)
+		var name_l := Palette.label("Trước" if i == 0 else "Sau", 18, Palette.INK, true)
+		name_l.custom_minimum_size.x = 52
+		r.add_child(name_l)
+		for _j in Balance.BASKET_CAPACITY:
+			var ic := Widgets.ItemIcon.new("", 28)
+			r.add_child(ic)
+			_basket_icons[i].append(ic)
+		var m := Widgets.SwingMeter.new()
+		m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		r.add_child(m)
+		_meters.append(m)
+		bv.add_child(r)
+
+	# ---- bottom-centre: prompt
+	_prompt = PanelContainer.new()
+	_prompt.add_theme_stylebox_override("panel", Palette.box(Palette.TURMERIC))
+	_prompt_label = Palette.label("", 22, Palette.INK, true)
+	_prompt.add_child(_prompt_label)
+	_prompt.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_prompt.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_prompt.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_prompt.position.y = -36
+	root.add_child(_prompt)
+
+	_hidden_chip = _chip(root, "Đang núp dưới mái hiên: dân phòng không thấy bạn", Palette.LEAF_LIGHT)
+	_tray_chip = _chip(root, "", Palette.CREAM)
+	_tray_label = _tray_chip.get_child(0)
+
+	# ---- top-centre: tutorial coach + toast
+	_coach = PanelContainer.new()
+	_coach.add_theme_stylebox_override("panel", Palette.box(Palette.INK, Palette.INK))
+	var ch := HBoxContainer.new()
+	ch.add_theme_constant_override("separation", 12)
+	_coach_step = Palette.label("", 18, Palette.TURMERIC, true)
+	ch.add_child(_coach_step)
+	_coach_label = Palette.label("", 22, Palette.CREAM, true)
+	ch.add_child(_coach_label)
+	_coach.add_child(ch)
+	_coach.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_coach.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_coach.position.y = 20
+	_coach.visible = false
+	root.add_child(_coach)
+
+	_toast = PanelContainer.new()
+	_toast.add_theme_stylebox_override("panel", Palette.box(Palette.CREAM))
+	_toast_label = Palette.label("", 20, Palette.INK, true)
+	_toast.add_child(_toast_label)
+	_toast.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_toast.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_toast.position.y = 96
+	_toast.modulate.a = 0.0
+	root.add_child(_toast)
+
+	var keys := Palette.label("Shift: chạy   ·   Space: giữ thăng bằng   ·   E: lấy / giao   ·   Esc: tạm dừng", 15, Palette.CREAM if level.cfg["night"] else Palette.INK_SOFT)
+	keys.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	keys.position += Vector2(-20, -14)
+	root.add_child(keys)
+
+
+func _panel(root: Control, preset: int, offset: Vector2) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Palette.box(Color(Palette.CREAM, 0.94)))
+	p.set_anchors_preset(preset)
+	p.position += offset
+	root.add_child(p)
+	return p
+
+
+func _chip(root: Control, text: String, bg: Color) -> PanelContainer:
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", Palette.box(bg, Palette.INK, 14, 2))
+	p.add_child(Palette.label(text, 17, Palette.INK, true))
+	p.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	p.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	p.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	p.position.y = -100
+	p.visible = false
+	root.add_child(p)
+	return p
+
+
+func toast(text: String, color: Color = Palette.INK) -> void:
+	_toast_label.text = text
+	_toast_label.add_theme_color_override("font_color", color)
+	var tw := create_tween()
+	_toast.modulate.a = 1.0
+	_toast.scale = Vector2.ONE
+	tw.tween_interval(2.4)
+	tw.tween_property(_toast, "modulate:a", 0.0, 0.5)
+
+
+func flash_danger() -> void:
+	_danger = 1.0
+
+
+func _process(dt: float) -> void:
+	var shift: Node = level.shift
+	var t := int(ceil(shift.time_left))
+	_clock.text = "%d:%02d" % [t / 60, t % 60]
+	_clock.add_theme_color_override("font_color", Palette.DANGER if t <= 15 else Palette.INK)
+	_money.text = "%s / %s" % [Balance.format_money(shift.money), Balance.format_money(shift.target)]
+	_money_bar.set_values(shift.money, shift.target)
+	_catches.text = ("Bị bắt %d/%d" % [shift.catches, Balance.MAX_CATCHES]) if not level.cfg["patrols"].is_empty() else (level.cfg["subtitle"])
+
+	var p: Player = level.local_player()
+	if p:
+		for i in 2:
+			var items: Array = p.carrier.baskets[i]
+			for j in Balance.BASKET_CAPACITY:
+				_basket_icons[i][j].set_item(items[j] if j < items.size() else "")
+			_meters[i].set_values(p.carrier.swings[i].angle_deg(), p.carrier.threshold_deg(i), not items.is_empty())
+		var imb := p.carrier.imbalance_kg()
+		_tilt.text = "Cân bằng" if absf(imb) < 0.05 else ("Lệch %s %.1f kg" % ["trước" if imb > 0 else "sau", absf(imb)])
+		var it: Dictionary = level.best_interaction(p) if level.accepting_input() else {}
+		_prompt.visible = not it.is_empty()
+		if _prompt.visible:
+			_prompt_label.text = ("E   " + it["text"]) if it["kind"] not in ["full", "none"] else it["text"]
+		_hidden_chip.visible = p.hidden_in_awning and not level.cfg["patrols"].is_empty()
+		var ratio := p.carrier.max_ratio()
+		_danger = maxf(_danger - dt * 2.0, clampf((ratio - 0.7) / 0.3, 0.0, 1.0) * 0.7)
+		var tray: CoopTray = level.hazards.tray
+		_tray_chip.visible = tray != null and tray.state == CoopTray.TrayState.CARRIED and tray.is_holder(p.peer_id)
+		if _tray_chip.visible:
+			_tray_label.text = "Mâm cỗ nghiêng %d° / %d°" % [int(tray.tilt_deg), int(Balance.ITEMS["mam"]["spill_deg"])]
+	(_vignette.material as ShaderMaterial).set_shader_parameter("strength", _danger)
+
+	_refresh_orders()
+	if level.tutorial:
+		level.tutorial.update(dt)
+		_coach.visible = level.tutorial.visible()
+		_coach_label.text = level.tutorial.text()
+		_coach_step.text = level.tutorial.progress()
+
+
+func _refresh_orders() -> void:
+	var sig := ""
+	var list := []
+	for c in level.customers:
+		if c.has_order():
+			list.append(c)
+			sig += "%d:%s;" % [c.index, str(c.order)]
+	if sig != _order_sig:
+		_order_sig = sig
+		for ch in _orders_box.get_children():
+			ch.queue_free()
+		for c in list:
+			var r := HBoxContainer.new()
+			r.add_theme_constant_override("separation", 4)
+			r.set_meta("customer", c)
+			for id in c.order:
+				for _k in int(c.order[id]):
+					r.add_child(Widgets.ItemIcon.new(id, 26))
+			var sp := Control.new()
+			sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			sp.custom_minimum_size.x = 8
+			r.add_child(sp)
+			var bar := ProgressBar.new()
+			bar.show_percentage = false
+			bar.custom_minimum_size = Vector2(70, 10)
+			bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bar.max_value = 1.0
+			bar.add_theme_stylebox_override("background", _bar_style(Color(Palette.INK, 0.14)))
+			r.add_child(bar)
+			_orders_box.add_child(r)
+		if list.is_empty():
+			_orders_box.add_child(Palette.label("Chưa có ai gọi hàng", 16, Palette.INK_SOFT))
+	for r in _orders_box.get_children():
+		if r.has_meta("customer"):
+			var c: Customer = r.get_meta("customer")
+			var bar: ProgressBar = r.get_child(r.get_child_count() - 1)
+			var f := c.patience_left / c.patience_total
+			bar.value = f
+			bar.add_theme_stylebox_override("fill", _bar_style(Palette.LEAF if f > 0.5 else (Palette.TURMERIC if f > 0.25 else Palette.DANGER)))
+
+
+func _bar_style(c: Color) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = c
+	sb.set_corner_radius_all(5)
+	return sb
