@@ -187,7 +187,10 @@ func is_carrying_goods(p: Player) -> bool:
 func _physics_process(_dt: float) -> void:
 	for p in players.values():
 		var c := Levels.world_to_tile(p.global_position)
+		var was_hidden: bool = p.hidden_in_awning
 		p.hidden_in_awning = c.y >= 0 and c.y < map.size() and c.x >= 0 and c.x < map[0].length() and map[c.y][c.x] == "H"
+		if p == local_player() and p.hidden_in_awning and not was_hidden:
+			Audio.play("hide", 0.1)
 
 
 func _unhandled_input(event: InputEvent) -> void:

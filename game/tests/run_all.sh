@@ -37,8 +37,10 @@ wait
 for f in host c1 c2; do
   grep -q "SCRIPT ERROR" /tmp/ganh_$f.log && { echo "script error in $f"; fail=1; }
 done
-grep -q '"roster":3,"state":"PLAYING"' /tmp/ganh_c1.log && echo "client 1 saw 3 players in a running shift" || { echo "client 1 did not join"; fail=1; }
-grep -q '"roster":3,"state":"PLAYING"' /tmp/ganh_c2.log && echo "client 2 saw 3 players in a running shift" || { echo "client 2 did not join"; fail=1; }
+for f in c1 c2; do
+  grep -q "shift started level=3 players=3" /tmp/ganh_$f.log && echo "$f joined a 3-player shift" || { echo "$f did not join"; fail=1; }
+  grep -q '"state":"PLAYING"' /tmp/ganh_$f.log && echo "$f still in the shift after 25 s" || { echo "$f dropped out"; fail=1; }
+done
 
 printf '\n%s\n' "$([ $fail = 0 ] && echo 'ALL CHECKS PASSED' || echo 'SOME CHECKS FAILED')"
 exit $fail

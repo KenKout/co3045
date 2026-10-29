@@ -1,0 +1,611 @@
+# GÁNH! — Game Design Document
+
+Phiên bản 1.0 · CO3045 Lập trình Game · Engine: Godot 4.7
+
+> Tài liệu này là mốc nghiệm thu cho Assignment 02. Mọi con số trong bảng cân bằng đều lấy từ `game/core/balance.gd` và `game/core/levels.gd`; nếu hai nơi lệch nhau thì code là nguồn đúng và lệch đó phải được ghi vào [CHANGELOG.md](CHANGELOG.md).
+
+## Mục lục
+
+1. [Ý tưởng và tầm nhìn](#1-ý-tưởng-và-tầm-nhìn)
+2. [Gameplay cốt lõi và cơ chế](#2-gameplay-cốt-lõi-và-cơ-chế)
+3. [Hệ thống và cân bằng](#3-hệ-thống-và-cân-bằng)
+4. [Thiết kế màn chơi và nội dung](#4-thiết-kế-màn-chơi-và-nội-dung)
+5. [Cốt truyện, nhân vật và thế giới](#5-cốt-truyện-nhân-vật-và-thế-giới)
+6. [Hình ảnh, âm thanh và UI/UX](#6-hình-ảnh-âm-thanh-và-uiux)
+7. [Kế hoạch kỹ thuật và phạm vi sản xuất](#7-kế-hoạch-kỹ-thuật-và-phạm-vi-sản-xuất)
+8. [Thuật ngữ](#8-thuật-ngữ)
+
+---
+
+## 1. Ý tưởng và tầm nhìn
+
+### 1.1 High concept
+
+Một đến bốn người chơi vào vai người bán hàng rong ở Sài Gòn, gánh hàng bằng đòn gánh qua chợ, phố và chợ đêm để giao đơn trước khi hết ca. Hai thúng hàng đung đưa theo mô hình con lắc thật: tăng tốc, phanh hay rẽ gắt đều làm thúng lắc, và lắc quá ngưỡng thì món dễ vỡ nhất văng ra.
+
+| Mục | Nội dung |
+|---|---|
+| Thể loại | Co-op physics party game, góc nhìn 3/4 từ trên xuống |
+| Nền tảng | PC (Windows, Linux). Bản Web chỉ có chế độ chơi đơn |
+| Số người | 1 (offline) hoặc 2–4 (mạng LAN, một người làm chủ phòng) |
+| Thời lượng | Một ca 2:30–3:20 phút; cả 4 màn khoảng 15 phút |
+| Người chơi mục tiêu | Sinh viên, nhóm bạn 18–25 tuổi chơi cùng phòng hoặc cùng Wi-Fi ký túc xá; thích game co-op hỗn loạn ngắn như Overcooked, Moving Out |
+| Điều khiển | Bàn phím (WASD, Shift, Space, E, Esc) hoặc tay cầm |
+
+### 1.2 Điểm khác biệt (USP)
+
+1. **Vật lý là gameplay.** Đòn gánh là một con lắc tắt dần bị kích thích bởi gia tốc của vai. Người chơi không né chướng ngại theo kiểu "chạm là chết" mà phải điều chỉnh gia tốc của chính mình. Cùng một đường đi, chạy với bánh mì thì an toàn, chạy với chè thì đổ.
+2. **Bối cảnh Việt Nam hiếm gặp.** Đòn gánh, nón lá, bánh mì, trứng vịt lộn, chè ba màu, xe máy bóp còi, dân phòng dẹp vỉa hè, mâm cỗ đám cưới. Đây là những thứ người chơi Việt nhận ra ngay và người nước ngoài thấy lạ.
+3. **Co-op bằng vật lý.** Mâm cỗ cần hai người cùng khiêng; mâm nối với tay hai người bằng lò xo, nên hai người phải đi cùng nhịp.
+
+### 1.3 Game tham khảo
+
+| Game | Lấy gì | Khác gì |
+|---|---|---|
+| **Overcooked! 2** (Ghost Town, 2018) | Vòng lặp nhận đơn → chuẩn bị → giao dưới áp lực thời gian; hệ sao 1–3; co-op cục bộ | GÁNH! bỏ khâu nấu, áp lực nằm ở việc *di chuyển* hàng chứ không phải chế biến |
+| **Moving Out** (SMG Studio, 2020) | Vật lý khiêng đồ hai người | GÁNH! dùng mô hình con lắc có công thức rõ ràng nên người chơi đoán trước được, ít "hỗn loạn ngẫu nhiên" hơn |
+| **Totally Reliable Delivery Service** (2020) | Cảm giác hài khi hàng rơi vỡ | Ở GÁNH! đổ hàng có chi phí rõ ràng (mất đơn, mất thời gian) thay vì chỉ để cười |
+| **Metal Gear Solid / Mark of the Ninja** | Vùng nhìn của lính gác hiển thị trên mặt đất, trạng thái nghi ngờ trước khi đuổi | Dân phòng chỉ để ý người *đang gánh hàng*; né bằng cách núp dưới mái hiên |
+
+---
+
+## 2. Gameplay cốt lõi và cơ chế
+
+### 2.1 Vòng lặp cốt lõi
+
+```mermaid
+flowchart LR
+    A[Khách gọi đơn] --> B[Tới sạp, bấm E lấy hàng]
+    B --> C[Hàng vào thúng nhẹ hơn]
+    C --> D[Gánh qua phố:<br/>kiểm soát độ lắc,<br/>né xe máy, núp dân phòng]
+    D -->|lắc vượt ngưỡng| E[Món dễ vỡ nhất văng ra]
+    E --> B
+    D --> F[Đứng cạnh khách, bấm E giao]
+    F --> G[Nhận tiền = giá × độ tươi]
+    G --> H{Hết ca?}
+    H -->|chưa| A
+    H -->|rồi| I[Chấm sao, mở màn tiếp]
+```
+
+Vòng lặp ngắn (một đơn) kéo dài 15–25 giây. Vòng lặp dài là một ca 2:30–3:20 phút, kết thúc bằng màn hình kết quả và số sao.
+
+### 2.2 Điều khiển
+
+| Hành động | Bàn phím | Tay cầm | Ghi chú |
+|---|---|---|---|
+| Đi | W A S D / mũi tên | Cần trái | 3,2 m/s |
+| Chạy | giữ Shift | RB | 5,4 m/s, tăng tốc và phanh gắt hơn |
+| Giữ thăng bằng | giữ Space | B | 1,8 m/s, damping thúng tăng từ 1,9 lên 5,0 |
+| Lấy / giao / khiêng mâm | E hoặc Enter | A | Phạm vi 2,3 m; HUD hiện chữ cho biết E sẽ làm gì |
+| Tạm dừng | Esc / P | Start | Chơi đơn: dừng thế giới. Chơi mạng: chỉ mở menu |
+
+### 2.3 Hành động và luật
+
+- **Lấy hàng.** Đứng trong 2,3 m quanh sạp, bấm E: thêm 1 món của sạp đó vào thúng đang nhẹ hơn. Mỗi thúng chứa tối đa 3 món. Hàng miễn phí; chi phí thật là thời gian và rủi ro.
+- **Giao hàng.** Đứng trong 2,3 m quanh khách đang có đơn, bấm E: mọi món khớp đơn được lấy khỏi thúng. Đơn có thể giao nhiều lần; chỉ trả tiền khi đủ.
+- **Đổ hàng.** Mỗi thúng có ngưỡng = góc đổ của món dễ vỡ nhất trong thúng, trừ phạt lệch cân (mục 3.2). Khi góc lắc vượt ngưỡng: món dễ vỡ nhất văng ra thành vật thể vật lý, vận tốc góc của thúng giảm 50%, thúng được miễn đổ 0,5 s.
+- **Xe máy** (Phố Cổ). Bị xe đi nhanh hơn 1,5 m/s quẹt: bị đẩy văng, choáng 0,6 s, thúng nhận cú giật vận tốc nên thường đổ 1–2 món.
+- **Dân phòng** (Chợ Đêm). Chỉ đuổi người đang mang hàng. Bị bắt: mất toàn bộ hàng trong thúng, phạt 20.000đ, choáng 1,5 s. Đứng trên ô mái hiên thì dân phòng không nhìn thấy.
+- **Mâm cỗ** (Chợ Đêm, từ 2 người). Một người bấm E ở bàn mâm, người thứ hai bấm E trong 3 s. Hai người khiêng tới bàn tiệc cưới để nhận 120.000đ. Mâm đổ nếu nghiêng quá 31° hoặc hai người cách nhau quá 4,2 m.
+
+### 2.4 Điều kiện thắng / thua (kiểm chứng được)
+
+| Kết quả | Điều kiện | Kiểm chứng trong code |
+|---|---|---|
+| Thắng 1★ | Hết giờ và tiền ≥ chỉ tiêu | `Shift._finish`, `Balance.stars_for` |
+| Thắng 2★ / 3★ | Tiền ≥ 1,3 / 1,6 × chỉ tiêu | `tests/run_tests.gd: star thresholds` |
+| Thua | Hết giờ mà tiền < chỉ tiêu | `Shift._physics_process` |
+| Thua sớm | Bị dân phòng bắt 3 lần trong một ca | `Shift.register_catch` |
+| Mở màn | Màn n mở khi màn n−1 có ít nhất 1★ (Hẻm Nhà luôn mở) | `Save.is_unlocked` |
+
+Chỉ tiêu tăng theo số người: `chỉ_tiêu(n) = round(base × (1 + 0,6 × (n − 1)) / 5) × 5`.
+
+---
+
+## 3. Hệ thống và cân bằng
+
+### 3.1 Mô hình vật lý đòn gánh
+
+Mỗi thúng là một con lắc treo dưới đầu đòn gánh (cách vai ±0,85 m), dây dài L = 0,6 m. Chuyển động lắc tách thành hai con lắc phẳng độc lập theo trục X và Z của thế giới:
+
+```
+θ'' = −(g / L)·sin θ − (a / L)·cos θ − c·θ'
+```
+
+- `θ`: góc lệch khỏi phương thẳng đứng; `a`: gia tốc của điểm treo theo trục đó; `g = 9,81 m/s²`; `c`: hệ số damping (1,9 s⁻¹ bình thường, 5,0 s⁻¹ khi giữ thăng bằng).
+- Tích phân semi-implicit Euler, 4 bước con mỗi khung vật lý 60 Hz. Kết quả độc lập với frame rate (kiểm chứng: đỉnh lắc ở 30/60/144 Hz lệch < 0,1°).
+- Chu kỳ dao động nhỏ `T = 2π·√(L/g) = 1,554 s`. Đi zíc zắc với chu kỳ gần 2 s đẩy thúng vào cộng hưởng, nên lắc mạnh hơn rẽ một lần.
+- Gia tốc điểm treo = gia tốc thân người + 0,25 × gia tốc do đòn gánh xoay (tính bằng sai phân hữu hạn vị trí đầu đòn). Quay người tại chỗ cũng làm thúng văng ra.
+- Đâm tường: phần vận tốc mất đi do va chạm được tính là gia tốc, nhưng tay người hấp thụ 65% (`WALL_SOFTEN = 0,35`).
+- Gia tốc không đổi `a` cho góc nghỉ `θ = −atan(a/g)` (kiểm chứng trong unit test: 2,5 m/s² → −14,3°).
+
+Di chuyển: vận tốc tiến tới vận tốc mong muốn với gia tốc giới hạn; thân người xoay về hướng vận tốc với tốc độ tối đa 4 rad/s (2,5 rad/s khi giữ thăng bằng).
+
+### 3.2 Bảng chỉ số di chuyển và hàng hoá
+
+| Chỉ số | Đi | Chạy | Giữ thăng bằng |
+|---|---|---|---|
+| Tốc độ tối đa (m/s) | 3,2 | 5,4 | 1,8 |
+| Gia tốc (m/s²) | 2,5 | 4,0 | 2,5 |
+| Phanh (m/s²) | 3,25 | 6,0 (khi đang nhanh hơn 3,4 m/s) | 3,25 |
+| Tốc độ xoay (rad/s) | 4,0 | 4,0 | 2,5 |
+| Damping thúng c (s⁻¹) | 1,9 | 1,9 | 5,0 |
+
+| Hàng | Giá (nghìn đồng) | Khối lượng (kg) | Góc đổ |
+|---|---|---|---|
+| Bánh mì | 15 | 0,3 | 44° |
+| Trứng vịt lộn | 20 | 0,5 | 37° |
+| Chè ba màu | 25 | 0,6 | 31° |
+| Mâm cỗ (2 người) | 120 | 4,0 | 31° (độ nghiêng mâm) |
+
+**Phạt lệch cân:** `ngưỡng_thúng = min(góc đổ các món) − 5° × |m_trước − m_sau|`. Hàng tự vào thúng nhẹ hơn, nhưng sau khi giao một phần thì đòn gánh có thể lệch. HUD hiện "Lệch trước 0,3 kg".
+
+**Kết quả mô phỏng** (`tests/balance_sim.gd`, đo đỉnh góc lắc sau khi thao tác bắt đầu, thúng không lệch cân):
+
+| Thao tác | Đỉnh lắc | Bánh mì 44° | Trứng 37° | Chè 31° |
+|---|---|---|---|---|
+| Đi bộ từ đứng yên | 21,0° | an toàn | an toàn | an toàn |
+| Chạy từ đứng yên | 32,8° | an toàn | an toàn | đổ |
+| Đi bộ rồi dừng | 28,1° | an toàn | an toàn | an toàn |
+| Chạy rồi dừng | 40,3° | an toàn | đổ | đổ |
+| Đi bộ rẽ 90° | 23,8° | an toàn | an toàn | an toàn |
+| Chạy rẽ 90° | 36,3° | an toàn | an toàn | đổ |
+| Đi bộ quay đầu 180° | 32,4° | an toàn | an toàn | đổ |
+| Đi zíc zắc mỗi 1 s | 33,7° | an toàn | an toàn | đổ |
+| Chạy quay đầu 180° | 40,5° | an toàn | đổ | đổ |
+| Giữ thăng bằng khi quay đầu | 19,5° | an toàn | an toàn | an toàn |
+| Đâm tường khi đi bộ | 19,3° | an toàn | an toàn | an toàn |
+| Đâm tường khi chạy | 32,7° | an toàn | an toàn | đổ |
+
+Bảng này là mục tiêu thiết kế: bánh mì cho phép chạy thoải mái, trứng cho phép chạy nhưng không được phanh gấp, chè phải đi bộ và giữ Space khi quay đầu.
+
+### 3.3 Kinh tế
+
+- **Tiền đơn:** `trả = Σ giá × (0,6 + 0,4 × kiên_nhẫn_còn / kiên_nhẫn_tối_đa)`. Giao ngay trả 100%, giao sát giờ trả 60%. Khách hết kiên nhẫn thì bỏ đi, không trả gì.
+- **Sinh đơn:** mỗi khách chờ 0,5–4 s (+0,8 s × số thứ tự khách) cho đơn đầu; 2–6 s sau khi được giao; 3–7 s sau khi bỏ đi. Số đơn mở cùng lúc tối đa = 2 + số người chơi.
+- **Kích thước đơn:** 1 đến `order_max` món. Món thứ k trong danh sách hàng của màn được chọn với chỉ số `floor(r^1,3 × số_loại)`, `r ∈ [0,1)`, nên món dễ vỡ (cuối danh sách) hiếm hơn một chút.
+- **Phạt:** bị dân phòng bắt mất hàng và 20.000đ (tiền không âm).
+- **Sao:** 1★ = chỉ tiêu, 2★ = 1,3×, 3★ = 1,6×. Sao được lưu ở `user://save.json`.
+
+Không có cửa hàng nâng cấp trong MVP (xem mục 7.4).
+
+### 3.4 AI: xe máy
+
+Mỗi làn có 2 xe, chạy quanh vòng (ra khỏi bản đồ thì quay lại đầu kia). Hành vi "arrive" theo khoảng trống phía trước:
+
+```
+v_mong_muốn = clamp((khoảng_trống − 1,4 m) × 1,5, 0, v_hành_trình)
+```
+
+- Khoảng trống tính tới người chơi trong làn (|Δz| < 1,1 m) hoặc xe phía trước cùng làn.
+- Tăng tốc 3 m/s², phanh 9 m/s². Bóp còi khi phải giảm dưới 70% tốc độ vì người chơi trong vòng 7 m (hồi chiêu 2 s).
+- Va chạm: |Δx| < 0,95 m, |Δz| < 0,75 m, xe nhanh hơn 1,5 m/s. Cú đẩy `Δv = 3,0 × clamp(v/6, 0,5; 1,2)` hướng ra lề và theo chiều xe; mỗi người tối đa 1 lần / 1,2 s.
+
+| Làn (Phố Cổ) | Hàng | Hướng | Tốc độ (m/s, ±10%) |
+|---|---|---|---|
+| 1 | 5 | Đông | 7,0 |
+| 2 | 6 | Tây | 6,0 |
+| 3 | 10 | Đông | 6,5 |
+| 4 | 11 | Tây | 7,5 |
+
+### 3.5 AI: dân phòng
+
+```mermaid
+stateDiagram-v2
+    [*] --> patrol
+    patrol --> suspicious: thấy người đang gánh hàng
+    suspicious --> chase: vẫn thấy sau 0,7 s (thổi còi)
+    suspicious --> patrol: mất dấu 1 s
+    chase --> search: mất dấu 1,5 s
+    chase --> cooldown: bắt được (≤ 1,1 m)
+    search --> chase: thấy lại
+    search --> patrol: sau 5 s
+    cooldown --> patrol: sau 3 s
+```
+
+| Chỉ số | Giá trị | Lý do |
+|---|---|---|
+| Tốc độ tuần tra | 1,8 m/s | Chậm hơn người đi bộ để người chơi kịp đọc vùng nhìn |
+| Tốc độ đuổi | 4,4 m/s | Nhanh hơn đi bộ (3,2), chậm hơn chạy (5,4): muốn thoát phải chạy, mà chạy thì thúng lắc |
+| Tầm nhìn | 9 m, nửa góc 50° | Vùng nhìn vẽ trên mặt đất, đổi màu vàng → cam → đỏ theo trạng thái |
+| Phát hiện gần | 1,6 m mọi hướng | Không thể đi sát sau lưng |
+| Tia nhìn | Raycast tới người chơi, chặn bởi nhà, sạp, cây | |
+| Tìm đường | A* trên lưới ô 2 m (AStarGrid2D, chéo khi không cắt góc), tìm lại mỗi 0,35 s | |
+| Kiểm tra nhận thức | mỗi 0,1 s | |
+
+### 3.6 Đường cong độ khó
+
+```mermaid
+xychart-beta
+    title "Áp lực theo màn (thang 0–10, ước lượng thiết kế)"
+    x-axis ["Hẻm Nhà", "Chợ Sáng", "Phố Cổ", "Chợ Đêm"]
+    y-axis "Áp lực" 0 --> 10
+    bar [2, 4, 6, 8]
+    line [1, 3, 5, 8]
+```
+
+Cột là áp lực tổng; đường là số cơ chế phải xử lý cùng lúc. Mỗi màn chỉ thêm một nguồn áp lực mới (mục 4.2).
+
+**Ước lượng bằng bot.** Bot tự lái (`--bot`) đi bộ, giữ thăng bằng khi gần đích và lập kế hoạch đơn tối ưu cục bộ, nhưng không né xe hay dân phòng. Kết quả một ca chơi đơn: Hẻm Nhà 394k, Chợ Sáng 226–316k, Phố Cổ 293–473k. Chỉ tiêu được đặt khoảng 50–65% mức của bot, vì người chơi thật ra quyết định chậm hơn nhưng biết chạy. Các con số này phải được kiểm lại bằng playtest người thật (xem [PLAYTEST.md](PLAYTEST.md)).
+
+---
+
+## 4. Thiết kế màn chơi và nội dung
+
+### 4.1 Danh sách nội dung
+
+| Loại | Nội dung MVP |
+|---|---|
+| Màn | 4: Hẻm Nhà (hướng dẫn), Chợ Sáng, Phố Cổ, Chợ Đêm |
+| Hàng | Bánh mì, trứng vịt lộn, chè ba màu, mâm cỗ |
+| Chướng ngại / kẻ địch | Xe máy (8 chiếc ở Phố Cổ), dân phòng (2 người ở Chợ Đêm) |
+| Vật thể tương tác | Sạp hàng (3 loại), khách (3–7 mỗi màn), bàn mâm cỗ, bàn tiệc cưới, mái hiên |
+| Trang trí | Nhà phố, cây, cột đèn lồng, thùng nước trên mái |
+
+### 4.2 Nhịp độ và cách giới thiệu cơ chế
+
+| Màn | Thời gian | Chỉ tiêu (1 người) | Kiên nhẫn khách | Hàng | Cơ chế mới |
+|---|---|---|---|---|---|
+| 0. Hẻm Nhà | 3:00 | 100k | 120 s | bánh mì | Di chuyển, lấy, giao, chạy, giữ thăng bằng (6 bước hướng dẫn) |
+| 1. Chợ Sáng | 2:30 | 150k | 50 s | + trứng | Đồng hồ thật sự gấp; món dễ vỡ hơn; nhiều khách |
+| 2. Phố Cổ | 3:00 | 200k | 55 s | + chè | Hai con đường có xe máy chia đôi bản đồ |
+| 3. Chợ Đêm | 3:20 | 260k | 55 s | cả ba | Dân phòng, mái hiên, mâm cỗ hai người, ánh sáng đêm |
+
+**Hướng dẫn Hẻm Nhà** hoàn thành từng bước khi người chơi *làm* được hành động:
+
+1. Đi 4 m → 2. Có 2 ổ bánh mì trong thúng → 3. Giao xong một đơn → 4. Chạy 1,5 s (hoặc làm đổ hàng) → 5. Giữ Space khi di chuyển 1,5 s → 6. Thông báo tự do chơi tiếp.
+
+### 4.3 Bản đồ
+
+Mỗi ký tự là một ô 2 × 2 m. Bản đồ là dữ liệu (`core/levels.gd`) nên đổi bố cục không cần sửa code. Test tự động kiểm tra mọi sạp và khách đều đi tới được từ điểm xuất phát.
+
+| Ký hiệu | Ý nghĩa | Ký hiệu | Ý nghĩa |
+|---|---|---|---|
+| `#` | Nhà / tường | `.` | Vỉa hè |
+| `=` | Đường xe máy | `S` | Điểm xuất phát |
+| `C` | Khách | `a` `b` `c` | Sạp bánh mì / trứng / chè |
+| `H` | Mái hiên (chỗ núp) | `T` `L` | Cây / cột đèn lồng |
+| `m` | Bàn mâm cỗ | `W` | Bàn tiệc cưới |
+
+**Hẻm Nhà** (16 × 10): một sạp, hai khách, một khối nhà ở giữa để tập rẽ.
+
+```
+################
+#..............#
+#.SS.....T.....#
+#.SS...........#
+#.......####...#
+#..a....####.C.#
+#.......####...#
+#..T...........#
+#.........C....#
+################
+```
+
+**Chợ Sáng** (24 × 14): hai sạp ở hai nửa bản đồ, bốn khối nhà tạo hành lang; khách ở cả hai phía buộc phải chọn thứ tự giao.
+
+```
+########################
+#......................#
+#.SS..a.......T.....C..#
+#.SS...................#
+#....####......####....#
+#....####..C...####..C.#
+#....####......####....#
+#......................#
+#..C.......b.......T...#
+#......................#
+#....####......####....#
+#..T.####......####..C.#
+#....####..C...####....#
+########################
+```
+
+**Phố Cổ** (24 × 16): ba dải vỉa hè ngăn bởi hai con đường hai làn. Sạp bánh mì và trứng có ở hai bên đường để người chơi chọn giữa "đi xa nhưng an toàn" và "băng qua đường".
+
+```
+########################
+#SS.....a.....b......C.#
+#SS.T.........C........#
+#..C......c.........T..#
+#......................#
+========================
+========================
+#....C.......C.........#
+#..T......a.......C....#
+#......................#
+========================
+========================
+#......................#
+#..C....b.....c.....C..#
+#..........T...........#
+########################
+```
+
+**Chợ Đêm** (26 × 16): ba đại lộ ngang (hàng 6–8 và 12–14) nơi hai dân phòng đi tuần; sáu mái hiên rải dọc đường đi; mâm cỗ ở giữa, tiệc cưới ở góc đông bắc.
+
+```
+##########################
+#SS.....a.....H.....C....#
+#SS....................W.#
+#....###....###....###...#
+#.C..###.H..###.b..###...#
+#....###....###....###.C.#
+#........................#   <- dân phòng 1: vòng (3,6)→(23,6)→(23,8)→(3,8)
+#.H.....m.......H......L.#
+#........................#
+#....###....###....###...#
+#.c..###.C..###..H.###.C.#
+#....###....###....###...#
+#.......H................#   <- dân phòng 2: vòng (22,12)→(3,12)→(3,14)→(22,14)
+#..C......a.......C...H..#
+#L.......................#
+##########################
+```
+
+### 4.4 Ảnh trong game
+
+| Hẻm Nhà (hướng dẫn) | Chợ Sáng |
+|---|---|
+| ![Hẻm Nhà](images/tutorial.png) | ![Chợ Sáng](images/cho-sang.png) |
+| **Phố Cổ** | **Chợ Đêm** |
+| ![Phố Cổ](images/pho-co.png) | ![Chợ Đêm](images/cho-dem.png) |
+
+---
+
+## 5. Cốt truyện, nhân vật và thế giới
+
+### 5.1 Bối cảnh
+
+Sài Gòn ngày nay, một ngày bán hàng từ hẻm nhà ra chợ sáng, qua phố cổ giờ cao điểm, tới chợ đêm. Thế giới được kể bằng môi trường chứ không bằng đoạn phim: ánh sáng đổi từ bình minh sang đêm, xe máy đông dần, dân phòng xuất hiện khi trời tối.
+
+### 5.2 Nhân vật
+
+| Nhân vật | Vai trò trong gameplay | Thể hiện |
+|---|---|---|
+| Người bán (1–4) | Nhân vật người chơi; màu áo phân biệt người chơi (cam, xanh ngọc, vàng, tím) | Nón lá, đòn gánh tre, hai thúng mây; tên hiện trên đầu |
+| Khách | Nguồn đơn hàng; thanh kiên nhẫn trên đầu | Bong bóng ghi món, dấu vàng xoay khi đang chờ; nhảy khi vui, lắc khi bỏ đi |
+| Chủ sạp | Nguồn hàng (gián tiếp) | Sạp có mái sọc theo màu loại hàng, biển tên |
+| Xe máy | Chướng ngại di động | Bóp còi trước khi phanh; đèn pha |
+| Dân phòng | Kẻ đuổi | Đồng phục xanh ô liu, băng tay đỏ, vùng nhìn trên mặt đất, "?" khi nghi, "!" khi đuổi |
+| Cô dâu chú rể (bàn tiệc cưới) | Đích của mâm cỗ | Bàn đỏ, phông chữ "Tiệc cưới" |
+
+### 5.3 Kể chuyện trong game
+
+- **Tiến trình một ngày** là câu chuyện: mỗi màn là một khung giờ, tên và phụ đề màn ("Bình minh ở chợ", "Giờ cao điểm", "Dân phòng đi tuần") đặt ngữ cảnh.
+- **Màn hình kết quả** dùng giọng người bán: "Bán đắt hàng!" / "Chưa đủ chỉ tiêu", kèm mẹo dựa trên lỗi chính của ca (đổ nhiều, khách bỏ đi, bị bắt).
+- **Phản hồi bằng chữ nổi** dùng lời người Sài Gòn: "Đứng lại!", "Bị xe quẹt!", "Bỏ đi rồi...", "Còn thiếu...".
+- Cốt truyện gắn với luật chơi: dân phòng chỉ đuổi người đang gánh hàng vì họ dẹp *buôn bán* vỉa hè, nên người chơi tay không có thể đi ngang qua.
+
+---
+
+## 6. Hình ảnh, âm thanh và UI/UX
+
+Hệ thống thiết kế chi tiết (token màu, chữ, khoảng cách, trạng thái) nằm ở [DESIGN.md](DESIGN.md).
+
+### 6.1 Hướng nghệ thuật
+
+- **Low-poly phẳng**, mọi mô hình dựng từ khối cơ bản (hộp, trụ 5–10 cạnh, cầu ít mặt) và vật liệu một màu. Không dùng texture, nên không có asset bên ngoài.
+- **Bảng màu Sài Gòn:** tường vàng nghệ, cam đất, xanh ngọc, kem; mái ngói đỏ; vỉa hè màu cát. Đêm dùng xanh chàm và đèn lồng cam.
+- **Đọc được trước, đẹp sau:** đồ vật tương tác (sạp, khách, mâm) có biển chữ nổi; dân phòng có vùng nhìn trên mặt đất; người chơi có bóng xuyên tường khi bị nhà che.
+
+Bảng màu (trích từ `ui/palette.gd`):
+
+| Token | Hex | Dùng cho |
+|---|---|---|
+| INK | `#2b1d14` | Chữ, viền |
+| CREAM | `#fff4e0` | Nền panel |
+| TURMERIC | `#f2a541` | Nút chính, cảnh báo vừa |
+| TERRACOTTA | `#c8553d` | Viền focus, mái nhà |
+| LEAF | `#4e8a4a` | Trạng thái an toàn, tiền về |
+| DANGER | `#b23a2b` | Vạch ngưỡng đổ, hết giờ |
+| NIGHT | `#1f2a44` | Màn đêm |
+| LANTERN | `#ffb347` | Đèn lồng |
+
+### 6.2 Luồng màn hình
+
+```mermaid
+flowchart TD
+    M[Menu chính] -->|Chơi một mình| LS[Chọn khu bán]
+    M -->|Chơi cùng bạn| LB[Sảnh LAN: mở phòng / nhập IP]
+    M --> HT[Cách chơi]
+    M --> ST[Cài đặt]
+    LS --> G[Ca bán + HUD]
+    LB -->|chủ phòng chọn màn| G
+    G -->|Esc| P[Tạm nghỉ: tiếp tục, bán lại, âm lượng, thoát]
+    P --> G
+    G -->|hết giờ / bị bắt 3 lần| R[Kết quả: sao, thống kê, mẹo]
+    R -->|Khu tiếp theo / Bán lại| G
+    R -->|Menu / Về sảnh| M
+```
+
+| Menu chính | Chọn khu bán |
+|---|---|
+| ![Menu](images/menu.png) | ![Chọn màn](images/level-select.png) |
+| **Sảnh LAN** | **Kết quả** |
+| ![Sảnh](images/lobby.png) | ![Kết quả](images/result.png) |
+
+### 6.3 HUD
+
+| Vùng | Nội dung |
+|---|---|
+| Trên trái | Đồng hồ (đỏ khi ≤ 15 s), tên màn, tiền / chỉ tiêu, thanh tiền có vạch 1★ 2★ 3★, số lần bị bắt (Chợ Đêm) |
+| Trên phải | Danh sách đơn đang chờ: biểu tượng món và thanh kiên nhẫn xanh → vàng → đỏ |
+| Dưới trái | Đòn gánh: hai thúng (Trước / Sau), 3 ô món mỗi thúng, thanh lắc với vạch đỏ ngưỡng đổ, chỉ báo lệch cân |
+| Dưới giữa | Chữ cho biết E sẽ làm gì ("E Lấy Bánh mì", "E Giao hàng", "Hai thúng đã đầy") |
+| Giữa trên | Hướng dẫn từng bước (Hẻm Nhà), thông báo sự kiện |
+| Toàn màn | Viền đỏ mờ khi thúng lắc gần ngưỡng hoặc vừa đổ |
+
+### 6.4 Phản hồi (game feel)
+
+| Sự kiện | Hình | Tiếng | Rung màn hình |
+|---|---|---|---|
+| Lấy hàng | Chữ "+1 Bánh mì", món hiện trong thúng | `pickup` | — |
+| Giao đơn | Chữ xanh "+25.000đ", khách nhảy | `deliver` | — |
+| Đổ hàng | Món văng ra thành vật thể vật lý nảy trên đất, chữ "Đổ chè!", viền đỏ | `spill` | 0,35 |
+| Xe quẹt | Chữ "Bị xe quẹt!", người nhấp nháy | `honk` (trước), `bonk` | 0,6 |
+| Bị bắt | Chữ đỏ "Bị tịch thu!", thông báo | `whistle` (khi bắt đầu đuổi), `caught` | 0,7 |
+| Mâm đổ | Mâm văng, thông báo | `tray_drop` | 0,5 |
+| Đơn mới | Dấu vàng xoay trên đầu khách | `order` | — |
+| 10 s cuối | Đồng hồ đỏ | `tick` mỗi giây | — |
+| Thắng / thua | Sao bật lần lượt | `win` / `lose` | — |
+
+Người chơi có thể tắt rung màn hình trong Cài đặt.
+
+### 6.5 Âm thanh
+
+Toàn bộ âm thanh được tổng hợp bằng script (`game/tools/gen_audio.py`), nên không có sample bên ngoài.
+
+| Loại | Tệp | Mô tả |
+|---|---|---|
+| Nhạc | `music_menu` | 92 BPM, ngũ cung Đô, đàn gảy (Karplus-Strong) và mõ |
+| Nhạc | `music_day` | 104 BPM, ngũ cung Đô, có shaker |
+| Nhạc | `music_night` | 84 BPM, ngũ cung La thứ, chậm và thưa |
+| SFX | `ui_click`, `pickup`, `deliver`, `spill`, `honk`, `whistle`, `caught`, `bonk`, `tick`, `order`, `tray_drop`, `hide`, `win`, `lose` | Xem bảng 6.4 |
+
+Ba bus âm thanh (Master, Music, SFX) chỉnh riêng trong Cài đặt.
+
+---
+
+## 7. Kế hoạch kỹ thuật và phạm vi sản xuất
+
+### 7.1 Engine và lý do chọn
+
+**Godot 4.7 (renderer Compatibility / OpenGL 3).**
+
+| Tiêu chí | Godot 4.7 | Unity 6 | Unreal 5 |
+|---|---|---|---|
+| Giấy phép | MIT, miễn phí | Cần tài khoản và kích hoạt license | Miễn phí tới ngưỡng doanh thu |
+| Chạy và build không cần GUI (CI, máy không có GPU) | Có: `--headless --export-release` | Cần license trong batch mode | Nặng |
+| Mạng có sẵn | High-level multiplayer (ENet, RPC) | Netcode for GameObjects (gói riêng) | Có, phức tạp |
+| Vật lý | Jolt Physics tích hợp sẵn | PhysX | Chaos |
+| Kích thước bản build | ~75 MB (Linux), ~110 MB (Windows) | 100+ MB | 300+ MB |
+| Phù hợp game low-poly nhỏ, nhóm 3–4 người | Tốt | Tốt | Thừa |
+
+Renderer Compatibility chạy được trên GPU tích hợp và trong trình duyệt (WebGL 2).
+
+### 7.2 Kiến trúc
+
+```mermaid
+flowchart TB
+    subgraph Autoload["Autoload (singleton)"]
+        Game["Game: luồng màn hình, máy trạng thái MENU/LOBBY/PLAYING/RESULT"]
+        Net["Net: phiên ENet, danh sách người chơi"]
+        Audio["Audio: SFX pool, nhạc, bus"]
+        Save["Save: sao, cài đặt"]
+        Palette["Palette: token UI, Theme"]
+    end
+    subgraph Core["core/ (logic thuần, test được)"]
+        Pendulum[SwingPendulum]
+        Carrier[Carrier]
+        Loco[Locomotion]
+        Balance[Balance]
+        Levels[Levels]
+        FSM[StateMachine]
+        Nav[GridNav A*]
+    end
+    subgraph World["world/ (node trong cảnh)"]
+        Level --> Shift
+        Level --> Hazards
+        Level --> Player
+        Level --> Stall & Customer
+        Hazards --> Motorbike & Patrol & CoopTray
+        Level --> MapBuilder --> StaticBatcher
+    end
+    subgraph UI["ui/"]
+        HUD & Menus["MainMenu, Lobby, LevelSelect, Pause, Result"]
+    end
+    Game --> Level
+    Player --> Carrier --> Pendulum
+    Player --> Loco
+    Patrol --> FSM & Nav
+    Level --> HUD
+```
+
+**Mô hình mạng (host-client, ENet, cổng 7777, tối đa 4 người):**
+
+| Dữ liệu | Ai quyết định | Cách gửi |
+|---|---|---|
+| Vị trí, hướng, góc lắc của từng người bán | Máy của chính người đó | RPC unreliable_ordered 30 Hz; máy khác nội suy với trễ 100 ms |
+| Đổ hàng | Máy chủ của nhân vật phát hiện, gửi lên host | RPC reliable; host kiểm tra món có trong thúng rồi phát lại |
+| Thúng hàng (inventory) | Host | RPC reliable sau mỗi thay đổi |
+| Đồng hồ, tiền, số lần bị bắt | Host | RPC 4 Hz + ngay khi thay đổi |
+| Đơn khách | Host | RPC reliable khi tạo / cập nhật / xoá |
+| Xe máy, dân phòng, mâm cỗ | Host mô phỏng AI và vật lý | Snapshot 20 Hz; máy khác nội suy (xe máy có dead reckoning) |
+| Lấy / giao / khiêng | Máy người chơi gửi yêu cầu | Host kiểm tra khoảng cách và sức chứa trước khi áp dụng |
+
+Chơi đơn dùng `OfflineMultiplayerPeer`, nên code chơi đơn và chơi mạng chạy cùng một đường. Người vào sau khi ca đã bắt đầu bị từ chối kèm lý do; host rời thì mọi người về menu kèm thông báo.
+
+### 7.3 Danh sách asset
+
+| Asset | Nguồn | Giấy phép |
+|---|---|---|
+| Mô hình 3D (nhà, người, sạp, xe, cây...) | Dựng bằng code từ khối cơ bản (`world/*.gd`) | Của nhóm |
+| Hình minh hoạ menu | Vẽ bằng code (`ui/backdrop.gd`) | Của nhóm |
+| Biểu tượng HUD (món hàng, sao) | Vẽ bằng code (`ui/widgets.gd`) | Của nhóm |
+| Nhạc và hiệu ứng âm thanh | Tổng hợp bằng `tools/gen_audio.py` | Của nhóm |
+| Font Baloo 2 (tiêu đề), Nunito (nội dung) | Google Fonts | SIL Open Font License 1.1 |
+| Engine Godot | godotengine.org | MIT |
+
+Chi tiết ở [CREDITS.md](../CREDITS.md).
+
+### 7.4 Phạm vi MVP (mốc nghiệm thu A02)
+
+| # | Hạng mục MVP | Trạng thái |
+|---|---|---|
+| M1 | Vòng lặp lấy → gánh → giao → trả tiền, đồng hồ ca, thắng/thua, sao | Xong |
+| M2 | Con lắc hai thúng theo công thức 3.1, đổ món dễ vỡ nhất, giữ thăng bằng, lệch cân | Xong |
+| M3 | 4 màn ở mục 4.3 với hướng dẫn 6 bước | Xong |
+| M4 | Xe máy AI (làn, arrive, còi, va chạm) | Xong |
+| M5 | Dân phòng AI (FSM 5 trạng thái, vùng nhìn, tia nhìn, A*), mái hiên | Xong |
+| M6 | Chơi mạng LAN 2–4 người, chơi đơn offline | Xong |
+| M7 | Mâm cỗ hai người (lò xo-damper) | Xong |
+| M8 | Menu, sảnh, chọn màn, HUD, tạm dừng, kết quả, cài đặt âm lượng và rung | Xong |
+| M9 | Nhạc 3 bài, 14 hiệu ứng âm thanh | Xong |
+| M10 | Bản build Windows và Linux, README, credits | Xong |
+
+**Ngoài MVP (stretch, không cam kết):** cửa hàng nâng cấp giữa các ca (đòn gánh bớt lắc, thúng có nắp); thêm món (phở: đổ thì bỏng); kết nối qua Internet (relay); chơi mạng trên Web (WebRTC); bảng xếp hạng; giọng rao thu âm thật.
+
+### 7.5 Mốc thời gian và vai trò
+
+| Tuần | Mốc | Đầu ra |
+|---|---|---|
+| 1–2 | Tiền sản xuất | GDD này, prototype con lắc (mục 3.1), bảng mô phỏng |
+| 3–4 | Core loop | M1, M2, Hẻm Nhà + Chợ Sáng chơi được một mình |
+| 5 | **Playtest giữa kỳ trên lớp** | Bản core loop; thu phản hồi vào PLAYTEST.md |
+| 6–7 | Hệ thống | M4, M5, M6, M7 |
+| 8 | Nội dung và UI | M3, M8, M9 |
+| 9 | Cân bằng | Playtest với người ngoài nhóm, chỉnh bảng 3.2/4.2, ghi CHANGELOG |
+| 10 | Đóng gói | M10, sửa lỗi, chuẩn bị demo và vấn đáp |
+
+| Vai trò | Phụ trách | Thư mục chính |
+|---|---|---|
+| Gameplay & vật lý | Con lắc, di chuyển, mâm cỗ, cân bằng | `core/pendulum.gd`, `core/carrier.gd`, `core/locomotion.gd`, `world/tray.gd`, `tests/balance_sim.gd` |
+| AI | Xe máy, dân phòng, bot kiểm thử | `world/motorbike.gd`, `world/patrol.gd`, `core/grid_nav.gd`, `core/state_machine.gd`, `world/bot.gd` |
+| Mạng & kiến trúc | Phiên ENet, đồng bộ, luồng màn hình, build | `autoload/net.gd`, `autoload/game.gd`, `world/level.gd`, `world/shift.gd`, `world/hazards.gd` |
+| Màn chơi, UI, âm thanh | Bản đồ, HUD, menu, hệ thống thiết kế, âm thanh | `core/levels.gd`, `world/map_builder.gd`, `ui/`, `tools/gen_audio.py` |
+
+> Nhóm điền tên thành viên vào bảng vai trò trước khi nộp. Mỗi người phải giải thích được code trong thư mục mình phụ trách khi vấn đáp.
+
+### 7.6 Rủi ro
+
+| Rủi ro | Ảnh hưởng | Giảm thiểu |
+|---|---|---|
+| Mạng lỗi lúc demo | Không demo được co-op | Chơi đơn offline chạy cùng core loop; test tự động 3 máy trên 127.0.0.1 |
+| Vật lý đồng bộ lệch giữa các máy | Thúng lắc khác nhau | Mỗi máy tự mô phỏng thúng của mình; host chỉ quyết định inventory |
+| Cân bằng sai khi người thật chơi | Quá khó / quá dễ | Mọi số ở một file (`balance.gd`); bảng mô phỏng chạy lại trong 1 giây |
+| Máy chấm không có GPU rời | FPS thấp | Renderer Compatibility; gộp mesh tĩnh (864 → 349 draw call ở Chợ Đêm) |
+
+---
+
+## 8. Thuật ngữ
+
+| Thuật ngữ | Nghĩa |
+|---|---|
+| Ca (shift) | Một lượt chơi một màn, có đồng hồ |
+| Thúng | Giỏ treo ở mỗi đầu đòn gánh; *Trước* là thúng phía mặt, *Sau* là thúng phía lưng |
+| Góc lắc | Góc của thúng so với phương thẳng đứng |
+| Góc đổ / ngưỡng | Góc lắc mà món hàng văng ra |
+| Giữ thăng bằng (brace) | Giữ Space: đi chậm, damping cao |
+| Chủ phòng (host) | Máy mở phòng LAN, quyết định luật chơi |
+| Mâm cỗ | Đơn hai người, khiêng bằng lò xo |

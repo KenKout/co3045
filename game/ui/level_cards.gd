@@ -22,7 +22,7 @@ func focus_first() -> void:
 
 func _tile(i: int) -> Button:
 	var cfg := Levels.get_level(i)
-	var unlocked := Save.is_unlocked(i)
+	var unlocked := Save.is_unlocked(i) or Game.cli.has("unlock-all")
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(250, 310)
 	b.disabled = not unlocked or not enabled

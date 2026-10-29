@@ -1,0 +1,34 @@
+# Nhật ký thay đổi thiết kế
+
+Quy định môn học: mọi thay đổi so với GDD trong A02 phải được ghi lại kèm lý do. File này ghi cả những thay đổi so với **bản đề xuất ý tưởng ban đầu** (trao đổi trước khi viết GDD), để người chấm thấy quyết định nào được đưa ra khi nào.
+
+Định dạng: ngày · hạng mục · trước → sau · lý do · bằng chứng.
+
+## So với bản đề xuất ý tưởng (trước GDD 1.0)
+
+| Ngày | Hạng mục | Trước → Sau | Lý do |
+|---|---|---|---|
+| 2026-10-29 | Engine | Unity 6 → **Godot 4.7** | Môi trường phát triển không có màn hình và không kích hoạt được license Unity. Godot build và chạy test hoàn toàn bằng dòng lệnh (`--headless`), giấy phép MIT. Xem bảng so sánh GDD 7.1 |
+| 2026-10-29 | Mạng | Unity Relay + Lobby (Internet) → **ENet trên LAN, nhập IP** | Relay cần dịch vụ đám mây và tài khoản; LAN đủ cho demo trên lớp và test được bằng 3 tiến trình trên 127.0.0.1. Relay chuyển sang stretch |
+| 2026-10-29 | UI | Unity UI Toolkit (USS) → **Godot Theme dựng bằng code** | Theo đổi engine. Token màu và chữ vẫn lấy từ design system đã sinh (DESIGN.md) |
+| 2026-10-29 | Âm thanh | Nhóm tự thu tiếng rao → **tổng hợp bằng script** | Không có thiết bị thu âm. Âm thanh tổng hợp vẫn là của nhóm, không cần credit ngoài. Tiếng rao thật chuyển sang stretch |
+| 2026-10-29 | Bản Web | — → **Web chỉ có chơi đơn** | ENet dùng UDP, trình duyệt không hỗ trợ. Nút chơi mạng bị ẩn trên Web |
+| 2026-10-29 | Kinh tế | Có nâng cấp giữa ca → **chỉ có sao và mở màn** | Giữ MVP vừa sức; nâng cấp chuyển sang stretch (GDD 7.4) |
+| 2026-10-29 | Font tiêu đề | Fredoka (gợi ý của ui-ux-pro-max) → **Baloo 2** | Fredoka không có bộ ký tự tiếng Việt; Baloo 2 có, cùng tính chất tròn, vui |
+| 2026-10-29 | Bảng màu | Hồng/tím (gợi ý của ui-ux-pro-max) → **bảng màu Sài Gòn** | Gợi ý mặc định cho "casual game" không liên quan bối cảnh. Giữ phong cách claymorphism (viền dày, bo tròn, bóng mềm), đổi màu theo bối cảnh |
+
+## Trong quá trình làm A02 (sau GDD 1.0)
+
+| Ngày | Hạng mục | Trước → Sau | Lý do | Bằng chứng |
+|---|---|---|---|---|
+| 2026-10-29 | Cân bằng di chuyển | TURN_RATE 6 → 4 rad/s, ROT_COUPLING 0,35 → 0,25, DAMPING 1,3 → 1,9, RUN_ACCEL 3,5 → 4,0, thêm RUN_DECEL 6,0 | Mô phỏng cho thấy *đi bộ quay đầu* làm thúng lắc 41° (đổ cả trứng), quá phạt với thao tác cơ bản. Sau chỉnh: 32,4°. Phanh khi chạy tách riêng để chạy vẫn có rủi ro | `tests/balance_sim.gd`, bảng GDD 3.2 |
+| 2026-10-29 | Góc đổ chè | 30° → 31° | Đi bộ rồi dừng đạt 28,1°; 30° để lại biên quá mỏng khi thúng lệch cân | như trên |
+| 2026-10-29 | Chỉ tiêu | Hẻm Nhà 60k/4:00 → 100k/3:00; Phố Cổ 220k → 200k | Bot đi bộ kiếm 394k ở Hẻm Nhà (quá dễ) và 293–473k ở Phố Cổ có xe | chạy `--solo=N --bot` |
+| 2026-10-29 | Cú đẩy xe máy | 4,5 → 3,0 m/s | Một lần bị quẹt làm đổ cả 3 món; mục tiêu là 1–2 món | log `[debug] bike hit` |
+| 2026-10-29 | Lò xo mâm cỗ | K 6 → 9, D 2,5 → 4,5, damping tính theo vận tốc *tương đối* với tay | Lỗi vật lý: damping trên vận tốc tuyệt đối làm mâm tụt lại phía sau khi đi đều (lag = D·v/K), nên đi bộ cũng làm đổ mâm. Sau sửa: đi bộ cẩn thận đỉnh nghiêng 14,6°, chạy giật thì đổ | `tests/tray_test.gd` |
+| 2026-10-29 | Nhà trong Chợ Đêm | Cao 2,2–3,0 m → 1,9–2,5 m, thêm bóng xuyên tường cho người bán | Người chơi bị khối nhà che khuất ở góc camera 3/4 | ảnh `docs/images/cho-dem.png` |
+| 2026-10-29 | Hiệu năng | Mỗi ô nhà là một mesh → gộp mesh tĩnh theo vật liệu | 864 → 349 draw call ở Chợ Đêm | `world/static_batcher.gd` |
+
+## Cần làm sau playtest người thật
+
+Thêm dòng vào bảng trên cho mỗi thay đổi rút ra từ [PLAYTEST.md](PLAYTEST.md).

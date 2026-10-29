@@ -116,6 +116,8 @@ func _begin_level(level_id: int, rng_seed: int) -> void:
 	level.setup(level_id, rng_seed, Net.sorted_ids())
 	main.world.add_child(level)
 	level.finished.connect(_on_level_finished)
+	if not cli.is_empty():
+		print("[auto] shift started level=%d players=%d" % [level_id, Net.player_count()])
 	main.fade_in()
 
 

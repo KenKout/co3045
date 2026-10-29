@@ -1,0 +1,20 @@
+# Khai báo sử dụng công cụ AI
+
+Quy định môn học yêu cầu khai báo mọi việc dùng công cụ AI, kể cả asset do AI tạo. Nhóm phải đối chiếu khai báo này với mức cho phép trong đề bài và sửa lại cho đúng thực tế trước khi nộp.
+
+| Công cụ | Dùng cho | Phạm vi |
+|---|---|---|
+| Kiro (agent lập trình, mô hình Claude) chạy trong OpenCode | Đề xuất ý tưởng game; viết code GDScript ban đầu cho toàn bộ dự án; viết script tổng hợp âm thanh; viết test và mô phỏng cân bằng; chạy build; soạn bản nháp GDD, DESIGN, CHANGELOG, README | Toàn bộ repo ở commit đầu |
+| ui-ux-pro-max (skill cho agent) | Sinh design system gợi ý (phong cách claymorphism, cặp font, checklist) | `docs/DESIGN.md` ghi rõ phần giữ / đổi |
+| Impeccable (skill cho agent) | Tiêu chí kiểm tra UI (tương phản, focus, không dùng emoji làm icon) | Áp dụng khi làm `ui/` |
+
+## Asset do AI tạo
+
+- Không có hình ảnh, âm thanh hay mô hình nào được tạo bằng mô hình sinh ảnh/âm thanh.
+- Âm thanh được tạo bằng thuật toán trong `game/tools/gen_audio.py`. Script này do AI viết.
+- Mô hình 3D và minh hoạ menu được dựng bằng code do AI viết.
+
+## Trách nhiệm của nhóm
+
+- Mỗi thành viên phải đọc, hiểu và giải thích được phần code mình phụ trách (bảng vai trò GDD 7.5). Rubric 2.8 và hệ số cá nhân phụ thuộc vào việc này.
+- Các commit tiếp theo của nhóm (chỉnh cân bằng sau playtest, sửa lỗi, nội dung mới) nên ghi rõ phần nào có dùng AI.
