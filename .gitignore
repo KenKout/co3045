@@ -1,0 +1,12 @@
+# Godot
+game/.godot/
+game/export_presets.cfg.bak
+*.import.tmp
+# Builds
+build/
+# Local AI-agent skill installs (see README: how to reinstall)
+.opencode/
+.impeccable/
+# OS
+.DS_Store
+Thumbs.db
