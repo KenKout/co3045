@@ -108,6 +108,7 @@ func _setup_automation() -> void:
 	if cli.has("screen"):
 		match cli["screen"]:
 			"levels": Game.show_level_select()
+			"shop": Game.show_shop(Game.show_level_select)
 			"lobby": Game.show_lobby()
 			"howto": _current.call("_show_howto")
 			"lobby-host":

@@ -139,7 +139,8 @@ func _update_suspicious(dt: float) -> void:
 	if _perceive_target(target):
 		_seen_time += dt
 		_unseen_time = 0.0
-		if _seen_time >= Balance.PATROL_SUSPICION_TIME:
+		var perks: Perks = level.perks
+		if _seen_time >= perks.suspicion_time:
 			fsm.go(&"chase")
 	else:
 		_unseen_time += dt

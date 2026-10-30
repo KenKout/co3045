@@ -11,6 +11,7 @@ const BACK := 1
 var baskets: Array = [[], []]  # item ids
 var swings: Array[SwingPendulum] = []
 var bracing := false
+var perks := Perks.new()
 
 var _cooldown := [0.0, 0.0]
 var _prev_offset := [Vector2.ZERO, Vector2.ZERO]
@@ -21,6 +22,12 @@ var _has_prev := false
 func _init() -> void:
 	for _i in 2:
 		swings.append(SwingPendulum.new(Balance.ROPE_LENGTH, Balance.DAMPING))
+
+
+func set_perks(p: Perks) -> void:
+	perks = p
+	for s in swings:
+		s.damping = p.damping
 
 
 static func forward_2d(yaw: float) -> Vector2:
@@ -85,7 +92,7 @@ func imbalance_kg() -> float:
 
 ## Spill angle of a basket: its most fragile item, minus a penalty for an unbalanced pole.
 func threshold_deg(i: int) -> float:
-	var base := Balance.basket_threshold(baskets[i])
+	var base := Balance.basket_threshold(baskets[i], perks.spill_bonus_deg)
 	return base - Balance.IMBALANCE_PENALTY_DEG_PER_KG * absf(imbalance_kg())
 
 
@@ -94,15 +101,15 @@ func total_items() -> int:
 
 
 func can_add() -> bool:
-	return baskets[0].size() < Balance.BASKET_CAPACITY or baskets[1].size() < Balance.BASKET_CAPACITY
+	return baskets[0].size() < perks.capacity or baskets[1].size() < perks.capacity
 
 
 ## Goods go into the lighter basket to keep the pole level. Returns basket index or -1.
 func add_item(id: String) -> int:
 	var target := FRONT if basket_mass(FRONT) <= basket_mass(BACK) else BACK
-	if baskets[target].size() >= Balance.BASKET_CAPACITY:
+	if baskets[target].size() >= perks.capacity:
 		target = 1 - target
-	if baskets[target].size() >= Balance.BASKET_CAPACITY:
+	if baskets[target].size() >= perks.capacity:
 		return -1
 	baskets[target].append(id)
 	return target

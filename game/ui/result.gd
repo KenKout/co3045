@@ -2,6 +2,8 @@ extends Control
 ## End-of-shift screen over the frozen world.
 
 var result := {}
+## True when reopened after the shop: skip the star sounds and keep the stars filled.
+var replay := false
 
 
 func _ready() -> void:
@@ -21,16 +23,16 @@ func _ready() -> void:
 	sb.content_margin_top = 28
 	sb.content_margin_bottom = 32
 	panel.add_theme_stylebox_override("panel", sb)
-	panel.custom_minimum_size.x = 560
+	panel.custom_minimum_size.x = 860
 	center.add_child(panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 14)
+	v.add_theme_constant_override("separation", 10)
 	panel.add_child(v)
 
 	var won: bool = result.get("won", false)
 	var lvl := Levels.get_level(int(result.get("level", 0)))
-	v.add_child(Palette.label("%s · %s" % [lvl["name"], result.get("reason", "")], 18, Palette.INK_SOFT, true))
-	v.add_child(Palette.heading("Bán đắt hàng!" if won else "Chưa đủ chỉ tiêu", 60, Palette.LEAF if won else Palette.TERRACOTTA_DARK))
+	v.add_child(Palette.label("Ngày %d · %s · %s · %s" % [int(result.get("day", 1)), Balance.weekday(int(result.get("day", 1))), lvl["name"], result.get("reason", "")], 18, Palette.INK_SOFT, true))
+	v.add_child(Palette.heading("Bán đắt hàng!" if won else "Chưa đủ chỉ tiêu", 52, Palette.LEAF if won else Palette.TERRACOTTA_DARK))
 	var stars := HBoxContainer.new()
 	stars.add_theme_constant_override("separation", 10)
 	var star_nodes := []
@@ -41,6 +43,9 @@ func _ready() -> void:
 	v.add_child(stars)
 	var n_stars := int(result.get("stars", 0))
 	for k in n_stars:
+		if replay:
+			star_nodes[k].set_filled(true)
+			continue
 		var tw := create_tween()
 		tw.tween_interval(0.35 + 0.3 * k)
 		tw.tween_callback(func():
@@ -57,20 +62,31 @@ func _ready() -> void:
 	grid.add_theme_constant_override("v_separation", 4)
 	var rows := [
 		["Doanh thu", Balance.format_money(int(result.get("money", 0)))],
-		["Chỉ tiêu", "%s  (2 sao %s · 3 sao %s)" % [Balance.format_money(int(result.get("target", 0))), Balance.format_money(int(result.get("target", 0) * 1.3)), Balance.format_money(int(result.get("target", 0) * 1.6))]],
+		["Chỉ tiêu", Balance.format_money(int(result.get("target", 0)))],
+		["2 sao / 3 sao", "%s / %s" % [Balance.format_money(int(result.get("target", 0) * 1.3)), Balance.format_money(int(result.get("target", 0) * 1.6))]],
+		["Tiền vốn hàng", "-" + Balance.format_money(int(st.get("goods_cost", 0)))],
 		["Đơn đã giao", str(st.get("orders", 0))],
 		["Hàng bị đổ", str(st.get("spilled", 0))],
 		["Khách bỏ đi", str(st.get("lost_orders", 0))],
 	]
+	if not lvl["bikes"].is_empty():
+		rows.append(["Bị xe quẹt", str(st.get("hits", 0))])
 	if not lvl["patrols"].is_empty():
 		rows.append(["Bị dân phòng bắt", str(st.get("caught", 0))])
 	for r in rows:
 		grid.add_child(Palette.label(r[0], 19, Palette.INK_SOFT, true))
 		grid.add_child(Palette.label(r[1], 19, Palette.INK, true))
-	v.add_child(grid)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 36)
+	cols.add_child(grid)
+	cols.add_child(_challenges(lvl))
+	v.add_child(cols)
+	var gain := int(result.get("wallet_gain", 0))
+	var bank := Palette.label("Lãi vào ví %s: +%s" % ["của bạn" if Net.is_host() else "chủ phòng", Balance.format_money(gain)], 22, Palette.LEAF, true)
+	v.add_child(bank)
 	var tip := Palette.label(_tip(won, st), 17, Palette.INK)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	tip.custom_minimum_size.x = 470
+	tip.custom_minimum_size.x = 760
 	v.add_child(tip)
 
 	var buttons := HBoxContainer.new()
@@ -84,6 +100,7 @@ func _ready() -> void:
 		var again := _button(buttons, "Bán lại", Game.restart_level, has_next)
 		if first == null:
 			first = again
+		_button(buttons, "Tiệm Cô Tư", func(): Game.show_shop(Game.show_last_result), true)
 	else:
 		buttons.add_child(Palette.label("Chờ chủ phòng chọn...", 18, Palette.INK_SOFT, true))
 	var out := _button(buttons, "Về sảnh" if Net.online else "Menu", func():
@@ -97,6 +114,28 @@ func _ready() -> void:
 	first.call_deferred("grab_focus")
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)
+
+
+## One line per side challenge: stamp, text, and "+40.000đ" when first completed this shift.
+func _challenges(lvl: Dictionary) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	box.add_child(Palette.label("Thử thách", 19, Palette.TERRACOTTA_DARK, true))
+	var met: Array = result.get("met", [])
+	var fresh: Array = result.get("fresh", [])
+	var before: Array = Save.challenges_done(int(result.get("level", 0)))
+	for c in lvl.get("challenges", []):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 10)
+		var ok := met.has(c["id"])
+		row.add_child(Widgets.Stamp.new(22, ok))
+		row.add_child(Palette.label(c["text"], 18, Palette.INK if ok else Palette.INK_SOFT, ok))
+		if fresh.has(c["id"]):
+			row.add_child(Palette.label("Mới! +%s" % Balance.format_money(Balance.CHALLENGE_BONUS), 18, Palette.LEAF, true))
+		elif Net.is_host() and before.has(c["id"]):
+			row.add_child(Palette.label("(đã đạt trước đó)", 16, Palette.INK_SOFT))
+		box.add_child(row)
+	return box
 
 
 func _tip(won: bool, st: Dictionary) -> String:

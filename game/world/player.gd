@@ -59,6 +59,7 @@ func _ready() -> void:
 	shape.position.y = 0.8
 	add_child(shape)
 	_build_model()
+	carrier.set_perks(level.perks)
 	carrier.spilled.connect(_on_spilled)
 	floor_snap_length = 0.3
 
@@ -162,7 +163,7 @@ func _simulate(dt: float) -> void:
 	carrier.bracing = cmd["brace"]
 	running = cmd["run"] and not carrier.bracing and dir.length() > 0.1
 	var prev := _vel2
-	var desired := Locomotion.step_velocity(prev, dir, running, carrier.bracing, dt)
+	var desired := Locomotion.step_velocity(prev, dir, running, carrier.bracing, dt, carrier.perks.speed_mult)
 	velocity = Vector3(desired.x, velocity.y - 20.0 * dt, desired.y)
 	var before := global_position
 	move_and_slide()

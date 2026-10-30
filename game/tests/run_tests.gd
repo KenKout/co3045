@@ -15,6 +15,9 @@ func _init() -> void:
 	test_carrier_spill_order()
 	test_carrier_imbalance_threshold()
 	test_economy()
+	test_progression()
+	test_perks()
+	test_challenges()
 	test_levels_well_formed()
 	test_levels_reachable()
 	test_state_machine()
@@ -132,6 +135,54 @@ func test_economy() -> void:
 	check(Balance.stars_for(100, 100) == 1 and Balance.stars_for(130, 100) == 2 and Balance.stars_for(160, 100) == 3 and Balance.stars_for(99, 100) == 0, "star thresholds 1.0 / 1.3 / 1.6 x target")
 	check(Balance.scaled_target(150, 1) == 150 and Balance.scaled_target(150, 2) == 240, "target scales +60% per extra player")
 	check(Balance.format_money(1250) == "1.250.000đ" and Balance.format_money(15) == "15.000đ", "money formatting")
+
+
+# ---------------------------------------------------------------- progression
+const SaveScript := preload("res://core/save.gd")
+
+
+func test_progression() -> void:
+	check(Balance.shift_profit(200, 80) == 120 and Balance.shift_profit(30, 80) == 0, "profit = revenue - goods cost, never negative")
+	var w := SaveScript.new_world()
+	check(not SaveScript.try_buy(w, "don_ganh"), "cannot buy with an empty wallet")
+	w["wallet"] = 500
+	check(SaveScript.try_buy(w, "don_ganh") and int(w["wallet"]) == 380 and int(w["upgrades"]["don_ganh"]) == 1, "buying tier 1 spends its cost")
+	check(SaveScript.try_buy(w, "don_ganh") and int(w["wallet"]) == 100, "tier 2 costs more")
+	check(not SaveScript.try_buy(w, "don_ganh") and Balance.upgrade_cost("don_ganh", 2) == -1, "maxed upgrade cannot be bought")
+	var fresh := SaveScript.new_challenges(w, 2, ["che", "no_hit"])
+	SaveScript.close_day(w, 2, 150, fresh)
+	check(int(w["day"]) == 2 and int(w["wallet"]) == 250 and int(w["earned_total"]) == 150, "closing a day banks the gain and advances the calendar")
+	check(SaveScript.new_challenges(w, 2, ["che", "orders"]) == ["orders"], "a challenge only pays out the first time")
+	check(Balance.weekday(1) == "Thứ Hai" and Balance.weekday(8) == "Thứ Hai", "calendar wraps every 7 days")
+
+
+func test_perks() -> void:
+	var base := Perks.from_tiers({})
+	check(approx(base.damping, Balance.DAMPING, 0.0001) and base.capacity == Balance.BASKET_CAPACITY, "no upgrades = base stats")
+	var p := Perks.from_tiers({"don_ganh": 2, "nap_thung": 9, "thung_lon": 1, "unknown": 3})
+	check(approx(p.damping, Balance.DAMPING + 0.6, 0.0001), "two tiers of đòn gánh add 0.6 damping")
+	check(approx(p.spill_bonus_deg, 4.0, 0.0001), "tiers are clamped to the upgrade's max")
+	var c := Carrier.new()
+	c.set_perks(p)
+	c.baskets = [["che"], ["che"]]
+	check(approx(c.threshold_deg(0), 35.0, 0.01) and approx(c.swings[0].damping, Balance.DAMPING + 0.6, 0.0001), "carrier uses upgraded spill angle and damping")
+	c.clear()
+	for _i in 8:
+		c.add_item("banh_mi")
+	check(c.total_items() == 8 and not c.can_add(), "thúng lớn holds 2 x 4")
+	var fast := Locomotion.step_velocity(Vector2(0, -3.2), Vector2(0, -1), false, false, 10.0, 1.08)
+	check(approx(fast.length(), Balance.WALK_SPEED * 1.08, 0.01), "dép tổ ong raises walk speed by 8%")
+
+
+func test_challenges() -> void:
+	var cfg := Levels.get_level(2)
+	var stats := {"orders": 11, "spilled": 2, "lost_orders": 0, "caught": 0, "trays": 0, "hits": 0, "delivered": {"che": 5}}
+	check(Levels.challenges_met(cfg, true, 2, stats) == ["che", "no_hit", "orders"], "Phố Cổ challenges judged from stats")
+	check(Levels.challenges_met(cfg, false, 0, stats).is_empty(), "a lost shift completes no challenge")
+	stats["hits"] = 1
+	check(not Levels.challenges_met(cfg, true, 2, stats).has("no_hit"), "one bike hit fails 'no hit'")
+	for i in Levels.count():
+		check(Levels.get_level(i).get("challenges", []).size() == 3, "level %d has 3 challenges" % i)
 
 
 # ---------------------------------------------------------------- levels

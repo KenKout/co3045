@@ -109,7 +109,7 @@ func _ready() -> void:
 		var name_l := Palette.label("Trước" if i == 0 else "Sau", 18, Palette.INK, true)
 		name_l.custom_minimum_size.x = 52
 		r.add_child(name_l)
-		for _j in Balance.BASKET_CAPACITY:
+		for _j in level.perks.capacity:
 			var ic := Widgets.ItemIcon.new("", 28)
 			r.add_child(ic)
 			_basket_icons[i].append(ic)
@@ -222,7 +222,7 @@ func _process(dt: float) -> void:
 	if p:
 		for i in 2:
 			var items: Array = p.carrier.baskets[i]
-			for j in Balance.BASKET_CAPACITY:
+			for j in p.carrier.perks.capacity:
 				_basket_icons[i][j].set_item(items[j] if j < items.size() else "")
 			_meters[i].set_values(p.carrier.swings[i].angle_deg(), p.carrier.threshold_deg(i), not items.is_empty())
 		var imb := p.carrier.imbalance_kg()

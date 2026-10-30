@@ -5,14 +5,17 @@ extends RefCounted
 ##   S  player spawn             C  customer           a/b/c  stall: bánh mì / trứng / chè
 ##   H  awning (hideout)         T  tree               L  lantern post
 ##   m  mâm cỗ table (co-op)     W  wedding table (co-op drop-off)
+## "price_mult": optional pay multiplier (Hẻm Nhà neighbours pay less, so the tutorial is not the best grind).
+## "challenges": three optional goals per level, judged by challenges_met() at the end of a won shift.
 
 const DATA := [
 	{
 		"name": "Hẻm Nhà",
 		"subtitle": "Tập gánh",
-		"blurb": "Làm quen với đòn gánh: lấy hàng, giao hàng, giữ thăng bằng.",
-		"time": 180, "target": 100, "night": false, "tutorial": true,
+		"blurb": "Làm quen với đòn gánh: lấy hàng, giao hàng, giữ thăng bằng. Hàng xóm mua giá quen (60%).",
+		"time": 180, "target": 100, "night": false, "tutorial": true, "price_mult": 0.6,
 		"items": ["banh_mi"], "patience": 120.0, "order_max": 2,
+		"challenges": [{"id": "orders", "text": "Giao 12 đơn", "kind": "orders", "n": 12}, {"id": "no_spill", "text": "Không đổ món nào", "kind": "no_spill"}, {"id": "stars3", "text": "Đạt 3 sao", "kind": "stars", "n": 3}],
 		"map": [
 			"################",
 			"#..............#",
@@ -33,6 +36,7 @@ const DATA := [
 		"blurb": "Khách đông dần. Trứng vịt lộn dễ vỡ hơn bánh mì: đừng chạy khi gánh trứng.",
 		"time": 150, "target": 150, "night": false, "tutorial": false,
 		"items": ["banh_mi", "trung"], "patience": 50.0, "order_max": 3,
+		"challenges": [{"id": "trung", "text": "Giao 8 trứng vịt lộn", "kind": "deliver", "item": "trung", "n": 8}, {"id": "no_lost", "text": "Không khách nào bỏ đi", "kind": "no_lost"}, {"id": "no_spill", "text": "Không đổ món nào", "kind": "no_spill"}],
 		"map": [
 			"########################",
 			"#......................#",
@@ -57,6 +61,7 @@ const DATA := [
 		"blurb": "Xe máy chạy ngang hai con phố. Chè ba màu đổ ngay nếu bạn chạy.",
 		"time": 180, "target": 200, "night": false, "tutorial": false,
 		"items": ["banh_mi", "trung", "che"], "patience": 55.0, "order_max": 3,
+		"challenges": [{"id": "che", "text": "Giao 5 chè ba màu", "kind": "deliver", "item": "che", "n": 5}, {"id": "no_hit", "text": "Không bị xe quẹt lần nào", "kind": "no_hit"}, {"id": "orders", "text": "Giao 10 đơn", "kind": "orders", "n": 10}],
 		"map": [
 			"########################",
 			"#SS.....a.....b......C.#",
@@ -85,6 +90,7 @@ const DATA := [
 		"blurb": "Dân phòng tịch thu hàng của người bị bắt. Núp dưới mái hiên. Chơi đông thì khiêng mâm cỗ tới tiệc cưới.",
 		"time": 200, "target": 260, "night": true, "tutorial": false,
 		"items": ["banh_mi", "trung", "che"], "patience": 55.0, "order_max": 3,
+		"challenges": [{"id": "no_caught", "text": "Không bị dân phòng bắt", "kind": "no_caught"}, {"id": "che", "text": "Giao 4 chè ba màu", "kind": "deliver", "item": "che", "n": 4}, {"id": "trays", "text": "Giao 2 mâm cỗ (cần 2 người)", "kind": "trays", "n": 2}],
 		"map": [
 			"##########################",
 			"#SS.....a.....H.....C....#",
@@ -132,3 +138,27 @@ static func tile_to_world(x: int, y: int) -> Vector3:
 
 static func world_to_tile(p: Vector3) -> Vector2i:
 	return Vector2i(floori(p.x / Balance.TILE), floori(p.z / Balance.TILE))
+
+
+## Ids of the level's challenges a shift satisfied. Every challenge requires a won shift,
+## otherwise "no spill" would be met by standing still.
+static func challenges_met(cfg: Dictionary, won: bool, stars: int, stats: Dictionary) -> Array:
+	var met := []
+	if not won:
+		return met
+	var delivered: Dictionary = stats.get("delivered", {})
+	for c in cfg.get("challenges", []):
+		var n := int(c.get("n", 0))
+		var ok := false
+		match c["kind"]:
+			"orders": ok = int(stats.get("orders", 0)) >= n
+			"deliver": ok = int(delivered.get(c["item"], 0)) >= n
+			"trays": ok = int(stats.get("trays", 0)) >= n
+			"stars": ok = stars >= n
+			"no_spill": ok = int(stats.get("spilled", 0)) == 0
+			"no_lost": ok = int(stats.get("lost_orders", 0)) == 0
+			"no_hit": ok = int(stats.get("hits", 0)) == 0
+			"no_caught": ok = int(stats.get("caught", 0)) == 0
+		if ok:
+			met.append(c["id"])
+	return met

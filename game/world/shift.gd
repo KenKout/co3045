@@ -8,7 +8,7 @@ var money := 0
 var target := 0
 var catches := 0
 var running := false
-var stats := {"orders": 0, "spilled": 0, "lost_orders": 0, "caught": 0, "trays": 0}
+var stats := {"orders": 0, "spilled": 0, "lost_orders": 0, "caught": 0, "trays": 0, "hits": 0, "goods_cost": 0, "delivered": {}}
 
 var _sync_acc := 0.0
 var _last_tick := -1
@@ -67,7 +67,7 @@ func _update_orders(dt: float) -> void:
 			c.next_order_in -= dt
 			if c.next_order_in <= 0.0 and _active_orders() < cap:
 				var order := _roll_order()
-				var p: float = level.cfg["patience"]
+				var p: float = float(level.cfg["patience"]) * level.perks.patience_mult
 				_set_order.rpc(c.index, order, order, p, p)
 
 
@@ -105,13 +105,14 @@ func _req_deliver(customer_index: int) -> void:
 		while remaining[id] > 0 and p.carrier.remove_item(id):
 			remaining[id] -= 1
 			given += 1
+			stats["delivered"][id] = int(stats["delivered"].get(id, 0)) + 1
 		if remaining[id] == 0:
 			remaining.erase(id)
 	if given == 0:
 		return
 	level.broadcast_inventory(p)
 	if remaining.is_empty():
-		var pay := Balance.order_pay(c.original, c.patience_left / c.patience_total)
+		var pay := int(round(Balance.order_pay(c.original, c.patience_left / c.patience_total) * float(level.cfg.get("price_mult", 1.0))))
 		money += pay
 		stats["orders"] += 1
 		_clear_order.rpc(c.index, true)
@@ -172,8 +173,14 @@ func _finish(won: bool, reason: String) -> void:
 	if not running:
 		return
 	var stars := Balance.stars_for(money, target) if won else 0
+	# Host's world decides which challenges are new and what the wallet gains.
+	var met := Levels.challenges_met(level.cfg, won, stars, stats)
+	var fresh := Save.new_challenges(Save.world(), level.level_id, met)
+	var profit := Balance.shift_profit(money, int(stats["goods_cost"]))
 	var result := {"won": won, "reason": reason, "money": money, "target": target, "stars": stars,
-		"level": level.level_id, "stats": stats, "time_left": time_left}
+		"level": level.level_id, "stats": stats, "time_left": time_left,
+		"profit": profit, "met": met, "fresh": fresh, "day": Save.day(),
+		"wallet_gain": profit + fresh.size() * Balance.CHALLENGE_BONUS}
 	_end.rpc(result)
 
 

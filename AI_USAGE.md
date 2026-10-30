@@ -7,6 +7,7 @@ Quy định môn học yêu cầu khai báo mọi việc dùng công cụ AI, k�
 | Kiro (agent lập trình, mô hình Claude) chạy trong OpenCode | Đề xuất ý tưởng game; viết code GDScript ban đầu cho toàn bộ dự án; viết script tổng hợp âm thanh; viết test và mô phỏng cân bằng; chạy build; soạn bản nháp GDD, DESIGN, CHANGELOG, README | Toàn bộ repo ở commit đầu |
 | ui-ux-pro-max (skill cho agent) | Sinh design system gợi ý (phong cách claymorphism, cặp font, checklist) | `docs/DESIGN.md` ghi rõ phần giữ / đổi |
 | Impeccable (skill cho agent) | Tiêu chí kiểm tra UI (tương phản, focus, không dùng emoji làm icon) | Áp dụng khi làm `ui/` |
+| Kiro (agent lập trình) | Giai đoạn 1 mở rộng sau A02: thiết kế và code ví, tiền vốn, lịch ngày, nâng cấp (`core/perks.gd`, `ui/shop.gd`), thử thách phụ; test; cập nhật GDD 3.7 và CHANGELOG | Commit `feat: progression` (2026-10-30) |
 
 ## Asset do AI tạo
 

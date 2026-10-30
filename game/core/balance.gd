@@ -60,24 +60,58 @@ const COOP_JOIN_WINDOW := 3.0
 
 const INTERACT_RADIUS := 2.3
 
-## price in thousand VND (k), mass in kg, spill_deg = swing angle at which the item flies out.
+## price and cost (stall price, paid when loading) in thousand VND (k), mass in kg,
+## spill_deg = swing angle at which the item flies out.
 const ITEMS := {
-	"banh_mi": {"name": "Bánh mì", "price": 15, "mass": 0.3, "spill_deg": 44.0, "color": Color("d9a05b")},
-	"trung": {"name": "Trứng vịt lộn", "price": 20, "mass": 0.5, "spill_deg": 37.0, "color": Color("efe6d2")},
-	"che": {"name": "Chè ba màu", "price": 25, "mass": 0.6, "spill_deg": 31.0, "color": Color("7bb662")},
-	"mam": {"name": "Mâm cỗ", "price": 120, "mass": 4.0, "spill_deg": 31.0, "color": Color("c0392b")},
+	"banh_mi": {"name": "Bánh mì", "price": 15, "cost": 4, "mass": 0.3, "spill_deg": 44.0, "color": Color("d9a05b")},
+	"trung": {"name": "Trứng vịt lộn", "price": 20, "cost": 6, "mass": 0.5, "spill_deg": 37.0, "color": Color("efe6d2")},
+	"che": {"name": "Chè ba màu", "price": 25, "cost": 7, "mass": 0.6, "spill_deg": 31.0, "color": Color("7bb662")},
+	"mam": {"name": "Mâm cỗ", "price": 120, "cost": 35, "mass": 4.0, "spill_deg": 31.0, "color": Color("c0392b")},
 }
+
+# Progression (wallet, upgrades, side challenges)
+## Upgrades bought with the wallet. Each tier adds per_tier to one Perks stat.
+const UPGRADES := {
+	"don_ganh": {"name": "Đòn gánh tre già", "desc": "Thúng hết lắc nhanh hơn (damping +0,3 mỗi cấp).", "stat": "damping", "per_tier": 0.3, "costs": [120, 280]},
+	"nap_thung": {"name": "Thúng có nắp", "desc": "Hàng khó văng hơn (góc đổ +2° mỗi cấp).", "stat": "spill_bonus_deg", "per_tier": 2.0, "costs": [150, 320]},
+	"dep": {"name": "Dép tổ ong", "desc": "Đi và chạy nhanh hơn 8%.", "stat": "speed_mult", "per_tier": 0.08, "costs": [140]},
+	"thung_lon": {"name": "Thúng mây lớn", "desc": "Mỗi thúng chứa 4 món thay vì 3.", "stat": "capacity", "per_tier": 1, "costs": [300]},
+	"loa": {"name": "Cái loa rao hàng", "desc": "Khách chờ lâu hơn 12% mỗi cấp.", "stat": "patience_mult", "per_tier": 0.12, "costs": [120, 260]},
+	"non": {"name": "Nón lá rộng vành", "desc": "Dân phòng cần thêm 0,4 s mới nhận ra bạn.", "stat": "suspicion_time", "per_tier": 0.4, "costs": [180]},
+}
+## Wallet bonus for finishing a side challenge the first time.
+const CHALLENGE_BONUS := 40
+const WEEKDAYS := ["Thứ Hai", "Thứ Ba", "Thứ Tư", "Thứ Năm", "Thứ Sáu", "Thứ Bảy", "Chủ Nhật"]
 
 
 static func item_name(id: String) -> String:
 	return ITEMS[id]["name"]
 
 
-static func basket_threshold(items: Array) -> float:
+static func basket_threshold(items: Array, bonus_deg: float = 0.0) -> float:
 	var t := EMPTY_SPILL_DEG
 	for id in items:
-		t = minf(t, ITEMS[id]["spill_deg"])
+		t = minf(t, ITEMS[id]["spill_deg"] + bonus_deg)
 	return t
+
+
+static func item_cost(id: String) -> int:
+	return int(ITEMS[id]["cost"])
+
+
+## Wallet gain for a shift: revenue minus what the goods cost at the stalls. Never negative,
+## so a bad shift costs time but does not take money out of the wallet.
+static func shift_profit(revenue: int, goods_cost: int) -> int:
+	return maxi(0, revenue - goods_cost)
+
+
+static func upgrade_cost(id: String, current_tier: int) -> int:
+	var costs: Array = UPGRADES[id]["costs"]
+	return int(costs[current_tier]) if current_tier < costs.size() else -1
+
+
+static func weekday(day: int) -> String:
+	return WEEKDAYS[(maxi(day, 1) - 1) % WEEKDAYS.size()]
 
 
 ## Pay for a finished order: base price scaled by how fresh it still is (0.6 .. 1.0).

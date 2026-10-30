@@ -12,6 +12,7 @@ const MainMenuScript := preload("res://ui/main_menu.gd")
 const LobbyScript := preload("res://ui/lobby.gd")
 const LevelSelectScript := preload("res://ui/level_select.gd")
 const ResultScript := preload("res://ui/result.gd")
+const ShopScript := preload("res://ui/shop.gd")
 const DioramaScript := preload("res://world/menu_diorama.gd")
 
 var state := State.MENU
@@ -94,6 +95,23 @@ func show_level_select() -> void:
 	main.show_screen(LevelSelectScript.new())
 
 
+## Upgrade shop over the menu backdrop; `back` reopens the screen that called it.
+func show_shop(back: Callable) -> void:
+	if not is_instance_valid(level):
+		_ensure_diorama()
+	var shop := ShopScript.new()
+	shop.on_back = back
+	main.show_screen(shop)
+
+
+## Re-opens the result screen of the shift that just ended (after visiting the shop).
+func show_last_result() -> void:
+	var screen := ResultScript.new()
+	screen.result = last_result
+	screen.replay = true
+	main.show_screen(screen)
+
+
 func back_from_level() -> void:
 	if Net.online:
 		show_lobby()
@@ -106,11 +124,21 @@ func back_from_level() -> void:
 func host_start_level(level_id: int) -> void:
 	if not Net.is_host():
 		return
-	_begin_level.rpc(level_id, randi())
+	_begin_level.rpc(level_id, randi(), _shift_upgrades())
+
+
+## Upgrade tiers the room plays with: the host's world (or all maxed with --max-upgrades).
+func _shift_upgrades() -> Dictionary:
+	if cli.has("max-upgrades"):
+		var all := {}
+		for id in Balance.UPGRADES:
+			all[id] = Balance.UPGRADES[id]["costs"].size()
+		return all
+	return Save.upgrade_tiers().duplicate()
 
 
 @rpc("authority", "call_local", "reliable")
-func _begin_level(level_id: int, rng_seed: int) -> void:
+func _begin_level(level_id: int, rng_seed: int, upgrade_tiers: Dictionary) -> void:
 	_free_level()
 	_free_diorama()
 	get_tree().paused = false
@@ -119,11 +147,11 @@ func _begin_level(level_id: int, rng_seed: int) -> void:
 	main.clear_screen()
 	level = LevelScript.new()
 	level.name = "Level"
-	level.setup(level_id, rng_seed, Net.sorted_ids())
+	level.setup(level_id, rng_seed, Net.sorted_ids(), upgrade_tiers)
 	main.world.add_child(level)
 	level.finished.connect(_on_level_finished)
 	if not cli.is_empty():
-		print("[auto] shift started level=%d players=%d" % [level_id, Net.player_count()])
+		print("[auto] shift started level=%d players=%d upgrades=%s" % [level_id, Net.player_count(), JSON.stringify(upgrade_tiers)])
 	main.fade_in()
 
 
@@ -131,6 +159,8 @@ func _on_level_finished(result: Dictionary) -> void:
 	last_result = result
 	if result.get("won", false) and not cli.has("bot"):
 		Save.record_stars(current_level_id, int(result.get("stars", 0)))
+	if Net.is_host() and not cli.has("bot"):
+		Save.record_shift(current_level_id, int(result.get("wallet_gain", 0)), result.get("fresh", []))
 	_set_state(State.RESULT)
 	if is_instance_valid(level) and level.hud:
 		level.hud.visible = false

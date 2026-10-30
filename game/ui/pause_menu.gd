@@ -31,6 +31,13 @@ func _ready() -> void:
 	v.add_child(Palette.heading("Tạm nghỉ", 52))
 	if Net.online:
 		v.add_child(Palette.label("Đang chơi mạng: ca bán vẫn tiếp tục.", 18, Palette.INK_SOFT))
+	var done: Array = Save.challenges_done(level.level_id) if Net.is_host() else []
+	for c in level.cfg.get("challenges", []):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row.add_child(Widgets.Stamp.new(20, done.has(c["id"])))
+		row.add_child(Palette.label(c["text"], 17, Palette.INK_SOFT, true))
+		v.add_child(row)
 	_first = _button(v, "Gánh tiếp", toggle)
 	if Net.is_host():
 		_button(v, "Bán lại từ đầu", func():

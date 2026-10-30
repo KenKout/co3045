@@ -21,7 +21,7 @@ Chạy từ thư mục gốc của repo. Cần `godot` 4.7.2 trên PATH (hoặc 
 | Build Windows/Linux/Web + zip | `bash game/tools/export.sh` (ra `build/`, không commit) |
 | Sinh lại âm thanh / texture / màu nhà | `python3 game/tools/gen_audio.py`, `gen_textures.py`, `recolor_buildings.py` |
 
-Tham số tự động hoá (đặt sau `--`): `--solo=<màn>`, `--host=<n>`, `--join=<ip>`, `--bot`, `--quit-after=<s>`, `--shot=<png>`, `--shot-at=<s>`, `--press=<action>@<s>`, `--time=<s>`, `--unlock-all`, `--screen=levels|lobby|lobby-host|howto`, `--zoom=<k>`, `--debug`, `--botlog`. Xem `game/scenes/main.gd`.
+Tham số tự động hoá (đặt sau `--`): `--solo=<màn>`, `--host=<n>`, `--join=<ip>`, `--bot`, `--quit-after=<s>`, `--shot=<png>`, `--shot-at=<s>`, `--press=<action>@<s>`, `--time=<s>`, `--unlock-all`, `--max-upgrades`, `--screen=levels|shop|lobby|lobby-host|howto`, `--zoom=<k>`, `--debug`, `--botlog`. Xem `game/scenes/main.gd`.
 
 Chụp màn hình khi không có màn hình thật:
 
@@ -33,7 +33,7 @@ Thêm `--rendering-driver opengl3 --rendering-method gl_compatibility` để xem
 
 ## Kiến trúc
 
-- `core/`: logic thuần, không phụ thuộc cảnh, có unit test (`SwingPendulum`, `Carrier`, `Locomotion`, `Balance`, `Levels`, `StateMachine`, `GridNav`, `Save`).
+- `core/`: logic thuần, không phụ thuộc cảnh, có unit test (`SwingPendulum`, `Carrier`, `Locomotion`, `Balance`, `Levels`, `Perks`, `StateMachine`, `GridNav`, `Save`).
 - `autoload/`: `Game` (luồng màn hình), `Net` (ENet), `Audio`. Hai autoload còn lại là `Save` (`core/save.gd`) và `Palette` (`ui/palette.gd`).
 - `world/`: node trong cảnh. `Level` sở hữu `Shift` (đồng hồ, tiền, đơn) và `Hazards` (xe máy, dân phòng, mâm cỗ). Hình học tĩnh dựng bởi `MapBuilder` rồi gộp mesh bằng `StaticBatcher`.
 - `ui/`: mọi màn hình dựng bằng code từ token trong `Palette`; không có file `.tscn` cho UI.

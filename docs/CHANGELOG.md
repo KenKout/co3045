@@ -34,6 +34,12 @@ Quy định môn học: mọi thay đổi so với GDD trong A02 phải được
 | 2026-10-29 | Màn chơi | Khối nhà giữa bản đồ ở Chợ Sáng, Phố Cổ, Chợ Đêm → **dãy sạp chợ có mái bạt sọc** (vẫn chặn đường và tầm nhìn như cũ, cao 2,1 m) | Nhà cao giữa bản đồ che người chơi ở góc camera 3/4; chợ hợp bối cảnh hơn. Hẻm Nhà giữ khối nhà | `tests/patrol_test.tscn` vẫn đạt |
 | 2026-10-29 | Camera | Độ cao 13,5 m / lùi 9 m → **11,5 m / 10 m** | Nhìn mặt tiền nhà và nhân vật rõ hơn | |
 | 2026-10-29 | Menu | Minh hoạ 2D vẽ bằng code → **cảnh chợ 3D thật, camera lia chậm** | Đồng nhất với hình trong game | `world/menu_diorama.gd` |
+| 2026-10-30 | Kinh tế | Hàng miễn phí, tiền mất sau mỗi ca → **tiền vốn hàng theo giá sạp (4/6/7/35k), lãi cuối ca cộng vào ví** | Sau khi có đủ 12 sao người chơi không còn lý do chơi lại. Ví cho tiến trình dài hạn; tiền vốn làm hàng đổ thành mất tiền thật. Lãi không âm nên ca thua không lấy tiền khỏi ví | `tests/run_tests.gd: progression`; bot: lãi 85–206k/ca |
+| 2026-10-30 | Tiến trình | Chỉ có sao → **6 nâng cấp mua bằng ví ở Tiệm Cô Tư** (đòn gánh, nắp thúng, dép, thúng lớn, loa, nón) | Đưa stretch "cửa hàng nâng cấp" (GDD 7.4 cũ) vào. Mỗi nâng cấp đổi đúng một tham số để người chơi cảm nhận được. Mô phỏng khi mua hết: chạy với chè được, nhưng phanh gấp khi chạy vẫn đổ chè (36,3° > 35°) | `tests/balance_sim.gd` bảng thứ hai, GDD 3.2, 3.7 |
+| 2026-10-30 | Tiến trình | — → **3 thử thách phụ mỗi màn**, thưởng 40k lần đầu, chỉ tính khi thắng | Cho lý do chơi lại màn đã có 3 sao. Điều kiện "không đổ món nào" mà không cần thắng thì đứng yên cũng đạt | `tests/run_tests.gd: challenges` |
+| 2026-10-30 | Lịch | — → **mỗi ca là một ngày** (Ngày N · thứ) | Nền cho thời tiết, lễ hội và khách quen ở các giai đoạn sau | |
+| 2026-10-30 | Hẻm Nhà | Giá đầy đủ → **khách trả 60%** | Bot kiếm 368k ở Hẻm Nhà, nhiều hơn mọi màn khác; không muốn màn hướng dẫn là chỗ cày tiền tốt nhất. Vẫn dễ đạt 3 sao (bot ~220k / chỉ tiêu 100k) | `--solo=0 --bot` |
+| 2026-10-30 | Chơi mạng | — → **cả phòng dùng thế giới của chủ phòng** (ví, nâng cấp, thử thách, ngày) | Khớp quy tắc host quyết định; tránh lệch chỉ tiêu khi người đã nâng cấp chơi với người mới. Host gửi cấp nâng cấp kèm RPC bắt đầu ca | log `[auto] shift started ... upgrades=` trên client |
 
 ## Cần làm sau playtest người thật
 

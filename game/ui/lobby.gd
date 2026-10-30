@@ -126,6 +126,13 @@ func _room_view() -> void:
 	var count := Palette.label("%d/%d người · mâm cỗ ở Chợ Đêm cần ít nhất 2 người" % [Net.player_count(), Net.MAX_PLAYERS], 16, Palette.INK_SOFT)
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_body.add_child(count)
+	if Net.is_host():
+		var world_row := HBoxContainer.new()
+		world_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		world_row.add_theme_constant_override("separation", 16)
+		world_row.add_child(Widgets.world_chip())
+		_button(world_row, "Tiệm Cô Tư", func(): Game.show_shop(Game.show_lobby))
+		_body.add_child(world_row)
 	var cards := LevelCards.new()
 	cards.enabled = Net.is_host()
 	cards.picked.connect(func(i): Game.host_start_level(i))

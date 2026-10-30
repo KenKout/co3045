@@ -67,9 +67,9 @@ Thử trên một máy: chạy hai cửa sổ game, một cửa sổ mở phòng
 game/
   project.godot
   autoload/   game.gd (luồng màn hình), net.gd (ENet), audio.gd. Hai autoload còn lại: core/save.gd, ui/palette.gd
-  core/       logic thuần, test được: pendulum, carrier, locomotion, balance, levels, state_machine, grid_nav, save
+  core/       logic thuần, test được: pendulum, carrier, locomotion, balance, levels, perks, state_machine, grid_nav, save
   world/      node trong cảnh: level, shift, hazards, player, stall, customer, motorbike, patrol, tray, map_builder, bot
-  ui/         palette (token + Theme), main_menu, lobby, level_select, level_cards, hud, pause_menu, result, widgets
+  ui/         palette (token + Theme), main_menu, lobby, level_select, level_cards, shop, hud, pause_menu, result, widgets
   scenes/     main.tscn (gốc: World, lớp màn hình, lớp fade)
   assets/     fonts (OFL), audio (tổng hợp)
   tests/      run_all.sh, run_tests.gd, tray_test, patrol_test, balance_sim.gd
@@ -87,7 +87,7 @@ bash game/tests/run_all.sh
 
 Chạy unit test, test tích hợp mâm cỗ và dân phòng, bảng mô phỏng cân bằng, một ca chơi đơn có bot và một phiên LAN 3 tiến trình trên 127.0.0.1. Cần `godot` 4.7.2 trên PATH (hoặc biến `GODOT`).
 
-Tham số dòng lệnh dùng cho kiểm thử (đặt sau `--`): `--solo=<màn>`, `--host=<số người>`, `--join=<ip>`, `--bot`, `--quit-after=<giây>`, `--shot=<file.png>`, `--shot-at=<giây>`, `--press=<action>@<giây>`, `--time=<giây>`, `--unlock-all` (mở mọi màn để demo: `Ganh.exe -- --unlock-all`).
+Tham số dòng lệnh dùng cho kiểm thử (đặt sau `--`): `--solo=<màn>`, `--host=<số người>`, `--join=<ip>`, `--bot`, `--quit-after=<giây>`, `--shot=<file.png>`, `--shot-at=<giây>`, `--press=<action>@<giây>`, `--time=<giây>`, `--unlock-all` (mở mọi màn để demo: `Ganh.exe -- --unlock-all`), `--max-upgrades` (chơi với mọi nâng cấp).
 
 ## Âm thanh
 

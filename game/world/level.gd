@@ -18,6 +18,8 @@ var rng := RandomNumberGenerator.new()
 var map: Array = []
 var nav := GridNav.new()
 var peer_ids: Array = []
+## Upgrade effects for this shift, derived from the host's upgrade tiers.
+var perks := Perks.new()
 
 var players := {}  # peer id -> Player
 var stalls: Array[Stall] = []
@@ -32,12 +34,13 @@ var tutorial: RefCounted = null
 var entities: Node3D
 
 
-func setup(id: int, rng_seed: int, ids: Array) -> void:
+func setup(id: int, rng_seed: int, ids: Array, upgrade_tiers: Dictionary = {}) -> void:
 	level_id = id
 	cfg = Levels.get_level(id)
 	rng.seed = rng_seed
 	map = cfg["map"]
 	peer_ids = ids
+	perks = Perks.from_tiers(upgrade_tiers)
 
 
 func _ready() -> void:
@@ -305,6 +308,7 @@ func _req_load(stall_index: int) -> void:
 	if _dist2d(p.global_position, s.global_position) > Balance.INTERACT_RADIUS + 0.8:
 		return
 	if p.carrier.add_item(s.item_id) >= 0:
+		shift.stats["goods_cost"] += Balance.item_cost(s.item_id)
 		broadcast_inventory(p)
 		_fx.rpc("pickup", s.global_position + Vector3(0, 1.5, 0), "+1 " + Balance.item_name(s.item_id), Palette.CREAM, sid)
 

@@ -151,3 +151,38 @@ class MoneyBar extends Control:
 		for k in [1.0, 1.3, 1.6]:
 			var x: float = size.x * (k / 1.6)
 			draw_rect(Rect2(Vector2(x - 1.5, -3), Vector2(3, size.y + 6)), Palette.INK)
+
+
+## Round challenge stamp: green with a drawn tick when done, dashed ring when not.
+class Stamp extends Control:
+	var done := false
+
+	func _init(size_px := 24, is_done := false) -> void:
+		custom_minimum_size = Vector2(size_px, size_px)
+		done = is_done
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := size / 2.0
+		var r := size.x * 0.42
+		if done:
+			draw_circle(c, r, Palette.LEAF)
+			draw_arc(c, r, 0, TAU, 24, Palette.INK, 2.0, true)
+			var pts := PackedVector2Array([c + Vector2(-r * 0.5, 0), c + Vector2(-r * 0.1, r * 0.4), c + Vector2(r * 0.55, -r * 0.4)])
+			draw_polyline(pts, Palette.CREAM, maxf(2.0, size.x * 0.11), true)
+		else:
+			for i in 12:
+				var a := TAU * i / 12.0
+				draw_arc(c, r, a, a + TAU / 24.0, 3, Color(Palette.INK, 0.45), 2.0, true)
+
+
+## "Ngày 3 · Thứ Tư   Ví 250.000đ" chip for screens outside a shift (host's world).
+static func world_chip() -> PanelContainer:
+	var chip := PanelContainer.new()
+	chip.add_theme_stylebox_override("panel", Palette.box(Palette.CREAM, Palette.INK, 14))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 18)
+	chip.add_child(h)
+	h.add_child(Palette.label("Ngày %d · %s" % [Save.day(), Balance.weekday(Save.day())], 19, Palette.INK, true))
+	h.add_child(Palette.label("Ví %s" % Balance.format_money(Save.wallet()), 19, Palette.LEAF, true))
+	return chip

@@ -8,7 +8,7 @@ Chạy lại: `bash game/tests/run_all.sh`
 
 | Kiểm thử | Nội dung | Kết quả |
 |---|---|---|
-| `tests/run_tests.gd` | 43 kiểm tra: chu kỳ con lắc khớp lý thuyết (1,554 s), damping, độc lập frame rate, góc nghỉ = −atan(a/g), xếp hàng vào thúng nhẹ, thứ tự đổ, phạt lệch cân, công thức tiền và sao, bản đồ hợp lệ, mọi sạp/khách đi tới được, FSM | 43/43 đạt |
+| `tests/run_tests.gd` | 64 kiểm tra: chu kỳ con lắc khớp lý thuyết (1,554 s), damping, độc lập frame rate, góc nghỉ = −atan(a/g), xếp hàng vào thúng nhẹ, thứ tự đổ, phạt lệch cân, công thức tiền và sao, bản đồ hợp lệ, mọi sạp/khách đi tới được, FSM, ví và nâng cấp, Perks, thử thách phụ | 64/64 đạt |
 | `tests/tray_test.tscn` | Hai người khiêng mâm đi bộ tới tiệc cưới (giao được, nghiêng tối đa 14,6°); chạy giật (mâm đổ); một người không giữ được mâm quá 3 s | Đạt (lần đầu phát hiện lỗi damping, xem CHANGELOG) |
 | `tests/patrol_test.tscn` | Dân phòng bỏ qua người tay không; thấy người gánh hàng trong vùng nhìn; không thấy sau lưng, sau nhà, dưới mái hiên; chuỗi patrol → suspicious → chase → bắt trong 4,3 s; tịch thu hàng | Đạt |
 | `tests/balance_sim.gd` | Bảng đỉnh lắc cho 12 thao tác (GDD 3.2) | Dùng để chỉnh số |

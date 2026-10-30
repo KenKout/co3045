@@ -84,6 +84,7 @@ func _step_bikes(dt: float) -> void:
 			var dz: float = p.global_position.z - b.lane_z
 			if absf(dx) < Balance.BIKE_HIT_RADIUS and absf(dz) < 0.75 and b.speed > Balance.BIKE_HIT_MIN_SPEED and _hit_cd.get(p.peer_id, 0.0) <= 0.0:
 				_hit_cd[p.peer_id] = 1.2
+				level.shift.stats["hits"] += 1
 				var side := signf(dz) if absf(dz) > 0.05 else 1.0
 				var dv := Vector2(b.dir * 0.5, side).normalized() * Balance.BIKE_KNOCK_SPEED * clampf(b.speed / 6.0, 0.5, 1.2)
 				_player_hit.rpc(p.peer_id, dv, p.global_position)
@@ -185,6 +186,7 @@ func _step_tray(dt: float) -> void:
 		"dropped":
 			_tray_msg.rpc("Mâm cỗ đổ rồi!", true)
 			level.shift.stats["spilled"] += 1
+			level.shift.stats["goods_cost"] += Balance.item_cost("mam")
 		"timeout":
 			_tray_msg.rpc("Không ai khiêng cùng, mâm được đặt lại", false)
 	if tray.state == CoopTray.TrayState.CARRIED and level.wedding:
@@ -193,6 +195,7 @@ func _step_tray(dt: float) -> void:
 			level.shift.add_money(pay)
 			level.shift.stats["trays"] += 1
 			level.shift.stats["orders"] += 1
+			level.shift.stats["goods_cost"] += Balance.item_cost("mam")
 			tray.host_delivered()
 			level.fx_all("deliver", level.wedding.global_position + Vector3(0, 2.4, 0), "+" + Balance.format_money(pay), Palette.LEAF_LIGHT)
 			_tray_msg.rpc("Tiệc cưới nhận mâm cỗ!", false)
@@ -203,6 +206,7 @@ func _tray_dropped() -> void:
 		tray._drop()
 		_tray_msg.rpc("Mâm cỗ đổ rồi!", true)
 		level.shift.stats["spilled"] += 1
+		level.shift.stats["goods_cost"] += Balance.item_cost("mam")
 
 
 @rpc("authority", "call_local", "reliable")

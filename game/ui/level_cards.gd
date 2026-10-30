@@ -82,6 +82,20 @@ func _tile(i: int) -> Button:
 	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for k in 3:
 		stars.add_child(Widgets.StarIcon.new(26, k < Save.stars(i)))
+	var gap := Control.new()
+	gap.custom_minimum_size.x = 14
+	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	stars.add_child(gap)
+	# Side challenges: one stamp each, the list itself is in the tooltip.
+	var done := Save.challenges_done(i)
+	var tips := ["Thử thách:"]
+	for c in cfg.get("challenges", []):
+		var st := Widgets.Stamp.new(22, done.has(c["id"]))
+		st.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		stars.add_child(st)
+		tips.append(("[x] " if done.has(c["id"]) else "[ ] ") + c["text"])
+	if unlocked:
+		b.tooltip_text = "\n".join(tips)
 	body.add_child(stars)
 	b.pressed.connect(func():
 		Audio.play("ui_click", 0.0)

@@ -31,18 +31,34 @@ func _init() -> void:
 	var wall_run := wall_hit(Balance.RUN_SPEED)
 	print("| Đâm tường khi đi bộ | %.1f | | | |" % wall_walk)
 	print("| Đâm tường khi chạy | %.1f | | | |" % wall_run)
+	# Same manoeuvres with every upgrade maxed (damping, lid, sandals), thresholds include the lid.
+	var all := {}
+	for id in Balance.UPGRADES:
+		all[id] = Balance.UPGRADES[id]["costs"].size()
+	var perks := Perks.from_tiers(all)
+	var b := perks.spill_bonus_deg
+	print("")
+	print("| Nâng cấp tối đa | Góc lắc đỉnh (°) | Bánh mì %d° | Trứng %d° | Chè %d° |" % [44 + b, 37 + b, 31 + b])
+	print("|---|---|---|---|---|")
+	for sc in scenarios:
+		var peak := run(sc[1], 6.0, 0.0 if sc[0].contains("từ đứng yên") else 3.0, perks)
+		var marks := []
+		for th in [44.0 + b, 37.0 + b, 31.0 + b]:
+			marks.append("đổ" if peak > th else "an toàn")
+		print("| %s | %.1f | %s | %s | %s |" % [sc[0], peak, marks[0], marks[1], marks[2]])
 	quit()
 
 
-func run(input: Callable, duration: float, measure_from: float) -> float:
+func run(input: Callable, duration: float, measure_from: float, perks: Perks = Perks.new()) -> float:
 	var c := Carrier.new()
+	c.set_perks(perks)
 	var v := Vector2.ZERO
 	var yaw := 0.0
 	var t := 0.0
 	var peak := 0.0
 	while t < duration:
 		var cmd: Array = input.call(t)
-		var nv := Locomotion.step_velocity(v, cmd[0], cmd[1], cmd[2], DT)
+		var nv := Locomotion.step_velocity(v, cmd[0], cmd[1], cmd[2], DT, perks.speed_mult)
 		c.bracing = cmd[2]
 		var a := (nv - v) / DT
 		v = nv

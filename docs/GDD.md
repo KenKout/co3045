@@ -1,6 +1,6 @@
 # GÁNH! — Game Design Document
 
-Phiên bản 1.0 · CO3045 Lập trình Game · Engine: Godot 4.7
+Phiên bản 1.1 · CO3045 Lập trình Game · Engine: Godot 4.7
 
 > Tài liệu này là mốc nghiệm thu cho Assignment 02. Mọi con số trong bảng cân bằng đều lấy từ `game/core/balance.gd` và `game/core/levels.gd`; nếu hai nơi lệch nhau thì code là nguồn đúng và lệch đó phải được ghi vào [CHANGELOG.md](CHANGELOG.md).
 
@@ -81,7 +81,7 @@ Vòng lặp ngắn (một đơn) kéo dài 15–25 giây. Vòng lặp dài là m
 
 ### 2.3 Hành động và luật
 
-- **Lấy hàng.** Đứng trong 2,3 m quanh sạp, bấm E: thêm 1 món của sạp đó vào thúng đang nhẹ hơn. Mỗi thúng chứa tối đa 3 món. Hàng miễn phí; chi phí thật là thời gian và rủi ro.
+- **Lấy hàng.** Đứng trong 2,3 m quanh sạp, bấm E: thêm 1 món của sạp đó vào thúng đang nhẹ hơn. Mỗi thúng chứa tối đa 3 món (4 với nâng cấp Thúng mây lớn). Mỗi món tính tiền vốn theo giá sạp (bảng 3.2); vốn trừ vào lãi cuối ca, nên hàng đổ là mất tiền thật.
 - **Giao hàng.** Đứng trong 2,3 m quanh khách đang có đơn, bấm E: mọi món khớp đơn được lấy khỏi thúng. Đơn có thể giao nhiều lần; chỉ trả tiền khi đủ.
 - **Đổ hàng.** Mỗi thúng có ngưỡng = góc đổ của món dễ vỡ nhất trong thúng, trừ phạt lệch cân (mục 3.2). Khi góc lắc vượt ngưỡng: món dễ vỡ nhất văng ra thành vật thể vật lý, vận tốc góc của thúng giảm 50%, thúng được miễn đổ 0,5 s.
 - **Xe máy** (Phố Cổ). Bị xe đi nhanh hơn 1,5 m/s quẹt: bị đẩy văng, choáng 0,6 s, thúng nhận cú giật vận tốc nên thường đổ 1–2 món.
@@ -97,6 +97,7 @@ Vòng lặp ngắn (một đơn) kéo dài 15–25 giây. Vòng lặp dài là m
 | Thua | Hết giờ mà tiền < chỉ tiêu | `Shift._physics_process` |
 | Thua sớm | Bị dân phòng bắt 3 lần trong một ca | `Shift.register_catch` |
 | Mở màn | Màn n mở khi màn n−1 có ít nhất 1★ (Hẻm Nhà luôn mở) | `Save.is_unlocked` |
+| Thử thách phụ | Chỉ tính khi thắng ca; xem mục 3.7 | `Levels.challenges_met` |
 
 Chỉ tiêu tăng theo số người: `chỉ_tiêu(n) = round(base × (1 + 0,6 × (n − 1)) / 5) × 5`.
 
@@ -131,12 +132,12 @@ Di chuyển: vận tốc tiến tới vận tốc mong muốn với gia tốc gi
 | Tốc độ xoay (rad/s) | 4,0 | 4,0 | 2,5 |
 | Damping thúng c (s⁻¹) | 1,9 | 1,9 | 5,0 |
 
-| Hàng | Giá (nghìn đồng) | Khối lượng (kg) | Góc đổ |
-|---|---|---|---|
-| Bánh mì | 15 | 0,3 | 44° |
-| Trứng vịt lộn | 20 | 0,5 | 37° |
-| Chè ba màu | 25 | 0,6 | 31° |
-| Mâm cỗ (2 người) | 120 | 4,0 | 31° (độ nghiêng mâm) |
+| Hàng | Giá bán (nghìn đồng) | Vốn (nghìn đồng) | Khối lượng (kg) | Góc đổ |
+|---|---|---|---|---|
+| Bánh mì | 15 | 4 | 0,3 | 44° |
+| Trứng vịt lộn | 20 | 6 | 0,5 | 37° |
+| Chè ba màu | 25 | 7 | 0,6 | 31° |
+| Mâm cỗ (2 người) | 120 | 35 (tính khi giao hoặc đổ) | 4,0 | 31° (độ nghiêng mâm) |
 
 **Phạt lệch cân:** `ngưỡng_thúng = min(góc đổ các món) − 5° × |m_trước − m_sau|`. Hàng tự vào thúng nhẹ hơn, nhưng sau khi giao một phần thì đòn gánh có thể lệch. HUD hiện "Lệch trước 0,3 kg".
 
@@ -159,15 +160,29 @@ Di chuyển: vận tốc tiến tới vận tốc mong muốn với gia tốc gi
 
 Bảng này là mục tiêu thiết kế: bánh mì cho phép chạy thoải mái, trứng cho phép chạy nhưng không được phanh gấp, chè phải đi bộ và giữ Space khi quay đầu.
 
+**Khi đã nâng cấp tối đa** (đòn gánh cấp 2, thúng có nắp cấp 2, dép tổ ong; cùng script):
+
+| Thao tác | Đỉnh lắc | Bánh mì 48° | Trứng 41° | Chè 35° |
+|---|---|---|---|---|
+| Chạy từ đứng yên | 30,4° | an toàn | an toàn | an toàn |
+| Chạy rồi dừng | 36,3° | an toàn | an toàn | đổ |
+| Chạy rẽ 90° | 32,9° | an toàn | an toàn | an toàn |
+| Đi bộ quay đầu 180° | 28,9° | an toàn | an toàn | an toàn |
+| Đi bộ zíc zắc mỗi 1 s | 28,6° | an toàn | an toàn | an toàn |
+| Chạy quay đầu 180° | 36,6° | an toàn | an toàn | đổ |
+
+Nâng cấp cho phép chạy với chè, nhưng phanh gấp hoặc quay đầu khi chạy vẫn làm đổ chè. Kỹ năng vẫn quan trọng sau khi mua hết.
+
 ### 3.3 Kinh tế
 
 - **Tiền đơn:** `trả = Σ giá × (0,6 + 0,4 × kiên_nhẫn_còn / kiên_nhẫn_tối_đa)`. Giao ngay trả 100%, giao sát giờ trả 60%. Khách hết kiên nhẫn thì bỏ đi, không trả gì.
 - **Sinh đơn:** mỗi khách chờ 0,5–4 s (+0,8 s × số thứ tự khách) cho đơn đầu; 2–6 s sau khi được giao; 3–7 s sau khi bỏ đi. Số đơn mở cùng lúc tối đa = 2 + số người chơi.
 - **Kích thước đơn:** 1 đến `order_max` món. Món thứ k trong danh sách hàng của màn được chọn với chỉ số `floor(r^1,3 × số_loại)`, `r ∈ [0,1)`, nên món dễ vỡ (cuối danh sách) hiếm hơn một chút.
 - **Phạt:** bị dân phòng bắt mất hàng và 20.000đ (tiền không âm).
+- **Hẻm Nhà** trả 60% giá (hàng xóm mua giá quen) để màn hướng dẫn không phải chỗ kiếm tiền tốt nhất.
 - **Sao:** 1★ = chỉ tiêu, 2★ = 1,3×, 3★ = 1,6×. Sao được lưu ở `user://save.json`.
 
-Không có cửa hàng nâng cấp trong MVP (xem mục 7.4).
+Chỉ tiêu và sao tính trên **doanh thu**. Tiền vào ví là **lãi** (mục 3.7).
 
 ### 3.4 AI: xe máy
 
@@ -227,6 +242,38 @@ xychart-beta
 Cột là áp lực tổng; đường là số cơ chế phải xử lý cùng lúc. Mỗi màn chỉ thêm một nguồn áp lực mới (mục 4.2).
 
 **Ước lượng bằng bot.** Bot tự lái (`--bot`) đi bộ, giữ thăng bằng khi gần đích và lập kế hoạch đơn tối ưu cục bộ, nhưng không né xe hay dân phòng. Kết quả một ca chơi đơn: Hẻm Nhà 394k, Chợ Sáng 226–316k, Phố Cổ 293–473k. Chỉ tiêu được đặt khoảng 50–65% mức của bot, vì người chơi thật ra quyết định chậm hơn nhưng biết chạy. Các con số này phải được kiểm lại bằng playtest người thật (xem [PLAYTEST.md](PLAYTEST.md)).
+
+### 3.7 Tiến trình: ví, lịch ngày, nâng cấp, thử thách
+
+Thêm sau A02 (xem CHANGELOG). Mục tiêu: cho người chơi lý do quay lại sau khi đã có sao, theo kiểu tiến trình của Stardew Valley.
+
+- **Ví:** cuối mỗi ca, `lãi = max(0, doanh thu − tiền vốn hàng)` cộng vào ví, kể cả khi thua (thua mất sao, không mất tiền đã có). Lần đầu đạt một thử thách được thêm 40.000đ.
+- **Lịch:** mỗi ca là một ngày (Ngày 1 là Thứ Hai). Màn hình chọn khu, sảnh và kết quả hiện ngày và ví. Giai đoạn sau gắn thời tiết và lễ hội vào lịch.
+- **Chơi mạng:** cả phòng chơi trong thế giới của chủ phòng. Ví, nâng cấp, thử thách và ngày lưu trong save của chủ phòng; host gửi cấp nâng cấp kèm RPC bắt đầu ca, mỗi máy tự tính `Perks` từ đó để mô phỏng thúng của mình.
+
+**Nâng cấp** (Tiệm Cô Tư, `Balance.UPGRADES`, hiệu lực tính trong `core/perks.gd`):
+
+| Nâng cấp | Hiệu lực mỗi cấp | Giá các cấp (nghìn đồng) |
+|---|---|---|
+| Đòn gánh tre già | damping thúng +0,3 s⁻¹ (1,9 → 2,5) | 120, 280 |
+| Thúng có nắp | góc đổ mọi món +2° | 150, 320 |
+| Dép tổ ong | tốc độ đi / chạy / giữ thăng bằng ×1,08 | 140 |
+| Thúng mây lớn | sức chứa mỗi thúng 3 → 4 | 300 |
+| Cái loa rao hàng | kiên nhẫn khách ×(1 + 0,12) | 120, 260 |
+| Nón lá rộng vành | thời gian nghi ngờ của dân phòng +0,4 s (0,7 → 1,1) | 180 |
+
+Tổng 1.870.000đ. Ước lượng bằng bot đi bộ: lãi 100–210k mỗi ca, cộng 12 thử thách × 40k, nên cần khoảng 10–12 ca (35–45 phút) để mua hết.
+
+**Thử thách phụ** (ba mỗi màn, `Levels.DATA[i].challenges`; chỉ tính khi thắng ca):
+
+| Màn | Thử thách |
+|---|---|
+| Hẻm Nhà | Giao 12 đơn · Không đổ món nào · Đạt 3 sao |
+| Chợ Sáng | Giao 8 trứng vịt lộn · Không khách nào bỏ đi · Không đổ món nào |
+| Phố Cổ | Giao 5 chè ba màu · Không bị xe quẹt lần nào · Giao 10 đơn |
+| Chợ Đêm | Không bị dân phòng bắt · Giao 4 chè ba màu · Giao 2 mâm cỗ (cần 2 người) |
+
+Tem thử thách hiện trên thẻ chọn khu, trong menu tạm dừng và màn hình kết quả.
 
 ---
 
@@ -412,12 +459,15 @@ flowchart TD
     M --> HT[Cách chơi]
     M --> ST[Cài đặt]
     LS --> G[Ca bán + HUD]
+    LS <--> SH[Tiệm Cô Tư: nâng cấp]
+    LB <-->|chủ phòng| SH
     LB -->|chủ phòng chọn màn| G
     G -->|Esc| P[Tạm nghỉ: tiếp tục, bán lại, âm lượng, thoát]
     P --> G
     G -->|hết giờ / bị bắt 3 lần| R[Kết quả: sao, thống kê, mẹo]
     R -->|Khu tiếp theo / Bán lại| G
     R -->|Menu / Về sảnh| M
+    R <-->|chủ phòng| SH
 ```
 
 | Menu chính | Chọn khu bán |
@@ -425,6 +475,8 @@ flowchart TD
 | ![Menu](images/menu.png) | ![Chọn màn](images/level-select.png) |
 | **Sảnh LAN** | **Kết quả** |
 | ![Sảnh](images/lobby.png) | ![Kết quả](images/result.png) |
+| **Tiệm Cô Tư** | |
+| ![Tiệm](images/shop.png) | |
 
 ### 6.3 HUD
 
@@ -493,7 +545,7 @@ flowchart TB
         Game["Game: luồng màn hình, máy trạng thái MENU/LOBBY/PLAYING/RESULT"]
         Net["Net: phiên ENet, danh sách người chơi"]
         Audio["Audio: SFX pool, nhạc, bus"]
-        Save["Save: sao, cài đặt"]
+        Save["Save: sao, cài đặt, thế giới (ngày, ví, nâng cấp, thử thách)"]
         Palette["Palette: token UI, Theme"]
     end
     subgraph Core["core/ (logic thuần, test được)"]
@@ -504,6 +556,7 @@ flowchart TB
         Levels[Levels]
         FSM[StateMachine]
         Nav[GridNav A*]
+        Perks[Perks]
     end
     subgraph World["world/ (node trong cảnh)"]
         Level --> Shift
@@ -566,8 +619,9 @@ Chi tiết ở [CREDITS.md](../CREDITS.md).
 | M8 | Menu, sảnh, chọn màn, HUD, tạm dừng, kết quả, cài đặt âm lượng và rung | Xong |
 | M9 | Nhạc 3 bài, 14 hiệu ứng âm thanh | Xong |
 | M10 | Bản build Windows và Linux, README, credits | Xong |
+| M11 | (sau A02) Ví, lịch ngày, tiền vốn hàng, 6 nâng cấp, 12 thử thách phụ (mục 3.7) | Xong |
 
-**Ngoài MVP (stretch, không cam kết):** cửa hàng nâng cấp giữa các ca (đòn gánh bớt lắc, thúng có nắp); thêm món (phở: đổ thì bỏng); kết nối qua Internet (relay); chơi mạng trên Web (WebRTC); bảng xếp hạng; giọng rao thu âm thật.
+**Ngoài MVP (stretch, không cam kết):** thêm món (phở: đổ thì bỏng); kết nối qua Internet (relay); chơi mạng trên Web (WebRTC); bảng xếp hạng; giọng rao thu âm thật.
 
 ### 7.5 Mốc thời gian và vai trò
 
@@ -612,3 +666,6 @@ Chi tiết ở [CREDITS.md](../CREDITS.md).
 | Giữ thăng bằng (brace) | Giữ Space: đi chậm, damping cao |
 | Chủ phòng (host) | Máy mở phòng LAN, quyết định luật chơi |
 | Mâm cỗ | Đơn hai người, khiêng bằng lò xo |
+| Ví | Tiền tích luỹ qua các ca (lãi), dùng mua nâng cấp |
+| Tiền vốn | Giá sạp của món đã lấy; trừ vào lãi cuối ca |
+| Thử thách | Mục tiêu phụ của màn, mỗi màn ba cái, thưởng tem và 40.000đ lần đầu |
