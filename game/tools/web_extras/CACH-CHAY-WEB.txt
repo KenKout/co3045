@@ -1,0 +1,27 @@
+CÁCH CHAY BẢN WEB CỦA GÁNH!
+===========================
+
+KHÔNG bấm đúp vào index.html! Trình duyệt sẽ báo "Failed to fetch" vì chặn tải
+dữ liệu game khi mở trực tiếp từ file (địa chỉ bắt đầu bằng file://).
+
+Cách chạy đúng (chọn một):
+
+1. Windows: bấm đúp Chay-Web.bat  (cần cài Python từ python.org)
+2. macOS / Linux: mở Terminal trong thư mục này, chạy:  ./chay-web.sh
+3. Bất kỳ máy nào có Python, gõ:  python -m http.server 8080
+
+Sau đó mở trình duyệt tại:  http://localhost:8080
+
+Ghi chú:
+- Giữ cửa sổ Terminal / Command Prompt mở trong lúc chơi.
+- Bản Web chỉ có chế độ chơi đơn (trình duyệt không hỗ trợ UDP cho chơi mạng LAN).
+- Muốn cho bạn bè cùng mạng chơi: chạy  python -m http.server 8080 --bind 0.0.0.0
+  rồi cho bạn bè mở http://<IP-của-bạn>:8080 (nhưng bản Web vẫn chỉ chơi đơn).
+
+HOW TO RUN THE WEB BUILD
+========================
+Do NOT double-click index.html (browsers block it: "Failed to fetch").
+Serve this folder and open http://localhost:8080:
+  Windows: double-click Chay-Web.bat   (needs Python from python.org)
+  macOS/Linux: ./chay-web.sh
+  Anywhere:  python -m http.server 8080

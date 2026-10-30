@@ -20,6 +20,11 @@ if "$ROOT/build/linux/Ganh.x86_64" --headless -- --solo=1 --bot --quit-after=6 2
 fi
 cp "$ROOT/README.md" "$ROOT/CREDITS.md" "$ROOT/build/windows/"
 cp "$ROOT/README.md" "$ROOT/CREDITS.md" "$ROOT/build/linux/"
+echo "patching the web build for file:// + helper scripts"
+python3 "$ROOT/game/tools/patch_web.py" "$ROOT/build/web/index.html"
+cp "$ROOT/game/tools/web_extras/Chay-Web.bat" "$ROOT/game/tools/web_extras/CACH-CHAY-WEB.txt" "$ROOT/build/web/"
+cp "$ROOT/game/tools/web_extras/chay-web.sh" "$ROOT/build/web/"
+chmod +x "$ROOT/build/web/chay-web.sh"
 cd "$ROOT/build"
 (cd windows && zip -qr ../Ganh-windows-x86_64.zip .)
 (cd linux && zip -qr ../Ganh-linux-x86_64.zip .)

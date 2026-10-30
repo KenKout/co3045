@@ -16,7 +16,7 @@ Bài tập lớn CO3045 (Lập trình Game) · Godot 4.7 · chơi 1 người off
 |---|---|
 | Windows 10/11 x64 | Giải nén `Ganh-windows-x86_64.zip`, chạy `Ganh.exe` |
 | Linux x86_64 | Giải nén `Ganh-linux-x86_64.zip`, `chmod +x Ganh.x86_64 && ./Ganh.x86_64` |
-| Web (chỉ chơi đơn) | Giải nén `Ganh-web.zip`, phục vụ thư mục bằng web server, ví dụ `python3 -m http.server 8080`, rồi mở `http://localhost:8080` |
+| Web (chỉ chơi đơn) | Giải nén `Ganh-web.zip`. **Đừng mở `index.html` trực tiếp** (trình duyệt báo *Failed to fetch*): bấm đúp `Chay-Web.bat` (Windows, cần Python) hoặc chạy `python3 -m http.server 8080` rồi mở `http://localhost:8080`. Chi tiết trong `CACH-CHAY-WEB.txt` |
 
 Yêu cầu: GPU hỗ trợ Vulkan (đẹp nhất) hoặc OpenGL 3.3 (tự chuyển), hoặc WebGL 2 cho bản Web. Không cần cài thêm gì. Muốn ép chạy OpenGL: `Ganh.exe --rendering-driver opengl3`.
 
