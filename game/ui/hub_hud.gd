@@ -72,8 +72,7 @@ func _ready() -> void:
 func _refresh() -> void:
 	for c in _chip_box.get_children():
 		c.queue_free()
-	var chip := Widgets.world_chip(" · Tối" if hub.is_evening() else " · Sáng")
-	_chip_box.add_child(chip)
+	_chip_box.add_child(Widgets.world_row(" · Tối" if hub.is_evening() else " · Sáng"))
 	_hint.text = "Hôm nay: về chõng tre ngủ" if hub.is_evening() else "Hôm nay: ra cổng xóm để đi bán"
 
 
