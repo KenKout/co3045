@@ -37,10 +37,10 @@ func _ready() -> void:
 	margin.add_child(row)
 
 	var col := VBoxContainer.new()
-	col.add_theme_constant_override("separation", 10)
+	col.add_theme_constant_override("separation", 8)
 	col.custom_minimum_size.x = 420
 	row.add_child(col)
-	var title := Palette.heading("GÁNH!", 120, Palette.INK)
+	var title := Palette.heading("GÁNH!", 100, Palette.INK)
 	title.add_theme_constant_override("line_spacing", -30)
 	col.add_child(title)
 	var tag := Palette.label("Gánh hàng rong qua phố, đừng để đổ.", 24, Palette.INK, true)
@@ -67,14 +67,15 @@ func _ready() -> void:
 
 	_first = _btn(col, "Chơi một mình", func():
 		Net.start_solo(_name.text)
-		Game.show_level_select())
+		Game.enter_hub())
 	if not OS.has_feature("web"):  # ENet (UDP) is not available in browsers
 		_btn(col, "Chơi cùng bạn (mạng LAN)", func():
 			Game.show_lobby())
+	_btn(col, "Hồ sơ của bạn", func(): Game.show_profile(Game.show_menu), true)
 	_btn(col, "Cách chơi", _show_howto, true)
 	_btn(col, "Cài đặt", _show_settings, true)
 	if OS.get_name() != "Web":
-		_btn(col, "Thoát", func(): get_tree().quit(), true)
+		_btn(col, "Thoát", Game.quit_game, true)
 
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -106,7 +107,7 @@ func _ready() -> void:
 func _btn(parent: Control, text: String, cb: Callable, secondary := false) -> Button:
 	var b := Button.new()
 	b.text = text
-	b.custom_minimum_size = Vector2(420, 56 if not secondary else 48)
+	b.custom_minimum_size = Vector2(420, 54 if not secondary else 44)
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	if secondary:
 		b.add_theme_stylebox_override("normal", Palette.box(Palette.CREAM))
@@ -132,6 +133,7 @@ func _show_howto() -> void:
 		["Mục tiêu", "Giao đủ đơn để kiếm chỉ tiêu tiền trước khi hết ca. Càng giao nhanh, khách trả càng nhiều."],
 		["Gánh hàng", "Hàng vào thúng nhẹ hơn để đòn gánh cân. Thúng lắc theo mọi cú tăng tốc, phanh và rẽ."],
 		["Đổ hàng", "Khi góc lắc vượt vạch đỏ, món dễ vỡ nhất văng ra. Chè %d°, trứng %d°, bánh mì %d°. Giữ Space để thúng hết lắc." % [Balance.ITEMS["che"]["spill_deg"], Balance.ITEMS["trung"]["spill_deg"], Balance.ITEMS["banh_mi"]["spill_deg"]]],
+		["Xóm trọ", "Mỗi ngày bán một ca. Sáng ra cổng xóm chọn khu; tối về mua đồ ở Tiệm Cô Tư rồi ngủ trên chõng tre. Tủ đồ mở hồ sơ, thống kê và huy hiệu."],
 		["Phố xá", "Xe máy bóp còi rồi phanh, nhưng không kịp nếu bạn bước ra sát đầu xe. Dân phòng bắt ai đang gánh hàng: núp dưới mái hiên."],
 		["Điều khiển", "W A S D đi · Shift chạy · Space giữ thăng bằng · E lấy / giao · Esc tạm dừng. Có hỗ trợ tay cầm."],
 	]

@@ -18,6 +18,8 @@ func _init() -> void:
 	test_progression()
 	test_perks()
 	test_challenges()
+	test_profile()
+	test_hub_map()
 	test_levels_well_formed()
 	test_levels_reachable()
 	test_state_machine()
@@ -151,7 +153,9 @@ func test_progression() -> void:
 	check(not SaveScript.try_buy(w, "don_ganh") and Balance.upgrade_cost("don_ganh", 2) == -1, "maxed upgrade cannot be bought")
 	var fresh := SaveScript.new_challenges(w, 2, ["che", "no_hit"])
 	SaveScript.close_day(w, 2, 150, fresh)
-	check(int(w["day"]) == 2 and int(w["wallet"]) == 250 and int(w["earned_total"]) == 150, "closing a day banks the gain and advances the calendar")
+	check(int(w["day"]) == 1 and w["phase"] == "evening" and int(w["wallet"]) == 250 and int(w["earned_total"]) == 150, "a finished shift banks the gain and turns the day to evening")
+	SaveScript.next_day(w)
+	check(int(w["day"]) == 2 and w["phase"] == "morning", "sleeping starts the next morning")
 	check(SaveScript.new_challenges(w, 2, ["che", "orders"]) == ["orders"], "a challenge only pays out the first time")
 	check(Balance.weekday(1) == "Thứ Hai" and Balance.weekday(8) == "Thứ Hai", "calendar wraps every 7 days")
 
@@ -183,6 +187,61 @@ func test_challenges() -> void:
 	check(not Levels.challenges_met(cfg, true, 2, stats).has("no_hit"), "one bike hit fails 'no hit'")
 	for i in Levels.count():
 		check(Levels.get_level(i).get("challenges", []).size() == 3, "level %d has 3 challenges" % i)
+
+
+func test_profile() -> void:
+	var p := Profile.new_profile()
+	check(Profile.title(p, 4) == "Người bán mới" and Profile.badge_count(p, 4) == 0, "new profile has no badges")
+	var entry := {"level": 1, "won": true, "stars": 2, "money": 210, "orders": 9, "spilled": 0, "hits": 0, "caught": 0,
+		"trays": 0, "earned": 180, "delivered": {"banh_mi": 10, "trung": 6}, "distance": 812.0, "run_time": 20.0}
+	Profile.record_shift(p, entry)
+	entry["money"] = 150
+	entry["stars"] = 1
+	entry["spilled"] = 2
+	Profile.record_shift(p, entry)
+	var s: Dictionary = p["stats"]
+	check(int(s["shifts"]) == 2 and int(s["orders"]) == 18 and int(s["delivered"]["trung"]) == 12, "lifetime counters add up")
+	check(int(s["clean_wins"]) == 1, "only spill-free wins count as clean")
+	check(approx(float(s["distance"]), 1624.0, 0.01), "distance accumulates in metres")
+	var lv: Dictionary = p["levels"]["1"]
+	check(int(lv["best"]) == 210 and int(lv["stars"]) == 2 and int(lv["plays"]) == 2, "per-level best and stars keep the maximum")
+	var b := Profile.badges(p, 4)
+	check(b[0]["done"] and not b[1]["done"] and approx(b[1]["progress"], 0.18, 0.001), "badge progress: first order done, 18/100 orders")
+	var old := {"stats": {"orders": 3}, "levels": {}}
+	Profile.record_shift(old, entry)
+	check(int(old["stats"]["shifts"]) == 1 and int(old["stats"]["orders"]) == 12, "old profiles missing counters still record")
+
+
+func test_hub_map() -> void:
+	var map: Array = Levels.HUB_MAP
+	var w: int = map[0].length()
+	var ok := true
+	for row in map:
+		ok = ok and row.length() == w
+	check(ok and "".join(map).count("S") >= 4, "hub map is rectangular with 4 spawn tiles")
+	var nav := GridNav.new()
+	nav.build(map)
+	var spawn := Vector3.ZERO
+	for y in map.size():
+		for x in map[y].length():
+			if map[y][x] == "S" and spawn == Vector3.ZERO:
+				spawn = Levels.tile_to_world(x, y)
+	var found := []
+	for y in map.size():
+		for x in map[y].length():
+			var ch: String = map[y][x]
+			if not Levels.HUB_FIXTURES.has(ch):
+				continue
+			found.append(Levels.HUB_FIXTURES[ch])
+			# a fixture is reachable if a walkable neighbour is
+			var reach := false
+			for d in [Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 0), Vector2i(-1, 0)]:
+				var n: Vector2i = Vector2i(x, y) + d
+				if Levels.is_walkable(map[n.y][n.x]) and not nav.path_world(spawn, Levels.tile_to_world(n.x, n.y)).is_empty():
+					reach = true
+			check(reach, "hub %s reachable from spawn" % Levels.HUB_FIXTURES[ch])
+	found.sort()
+	check(found == ["bed", "board", "gate", "shop", "wardrobe"], "hub has one of each fixture: %s" % str(found))
 
 
 # ---------------------------------------------------------------- levels

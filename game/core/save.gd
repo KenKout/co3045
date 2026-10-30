@@ -3,6 +3,9 @@ extends Node
 
 const PATH := "user://save.json"
 
+## Save file in use; automated tests pass --save=<path> so they never touch the real save.
+var path := PATH
+
 var data := {
 	"stars": {},
 	"settings": {"master": 0.8, "music": 0.6, "sfx": 0.9, "shake": true},
@@ -10,21 +13,27 @@ var data := {
 	"last_ip": "127.0.0.1",
 	# Host-owned world: in co-op the room plays in the host's world (wallet, upgrades, calendar).
 	"world": new_world(),
+	# Personal: look, lifetime stats, badges. Never shared with the room.
+	"profile": Profile.new_profile(),
 }
 
 
 static func new_world() -> Dictionary:
-	return {"day": 1, "wallet": 0, "earned_total": 0, "upgrades": {}, "challenges": {}}
+	# phase: "morning" (a shift can start) or "evening" (sold today; sleep to start the next day)
+	return {"day": 1, "phase": "morning", "wallet": 0, "earned_total": 0, "upgrades": {}, "challenges": {}}
 
 
 func _ready() -> void:
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--save="):
+			path = arg.trim_prefix("--save=")
 	load_data()
 
 
 func load_data() -> void:
-	if not FileAccess.file_exists(PATH):
+	if not FileAccess.file_exists(path):
 		return
-	var f := FileAccess.open(PATH, FileAccess.READ)
+	var f := FileAccess.open(path, FileAccess.READ)
 	if f == null:
 		return
 	var parsed = JSON.parse_string(f.get_as_text())
@@ -40,7 +49,7 @@ func load_data() -> void:
 
 
 func save_data() -> void:
-	var f := FileAccess.open(PATH, FileAccess.WRITE)
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f:
 		f.store_string(JSON.stringify(data, "  "))
 
@@ -114,8 +123,8 @@ static func new_challenges(w: Dictionary, level_id: int, met: Array) -> Array:
 	return fresh
 
 
-## End of a shift in this world: bank the profit and challenge bonuses, record challenges,
-## and move the calendar to the next day.
+## End of a shift in this world: bank the profit and challenge bonuses, record challenges.
+## The day ends in the evening; sleeping (next_day) starts the next one.
 static func close_day(w: Dictionary, level_id: int, wallet_gain: int, fresh: Array) -> void:
 	w["wallet"] = int(w["wallet"]) + wallet_gain
 	w["earned_total"] = int(w["earned_total"]) + wallet_gain
@@ -125,11 +134,45 @@ static func close_day(w: Dictionary, level_id: int, wallet_gain: int, fresh: Arr
 		if not done.has(id):
 			done.append(id)
 	w["challenges"][key] = done
+	w["phase"] = "evening"
+
+
+static func next_day(w: Dictionary) -> void:
 	w["day"] = int(w["day"]) + 1
+	w["phase"] = "morning"
 
 
 func record_shift(level_id: int, wallet_gain: int, fresh: Array) -> void:
 	close_day(world(), level_id, wallet_gain, fresh)
+	save_data()
+
+
+func sleep() -> void:
+	next_day(world())
+	save_data()
+
+
+func phase() -> String:
+	return String(world().get("phase", "morning"))
+
+
+# ---------------------------------------------------------------- personal profile
+func profile() -> Dictionary:
+	return data["profile"]
+
+
+func record_profile_shift(entry: Dictionary) -> void:
+	Profile.record_shift(profile(), entry)
+	save_data()
+
+
+func add_play_time(seconds: float) -> void:
+	profile()["play_time"] = float(profile().get("play_time", 0.0)) + seconds
+
+
+func set_look(character: String, hat: int) -> void:
+	profile()["char"] = character
+	profile()["hat"] = hat
 	save_data()
 
 

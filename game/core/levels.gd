@@ -123,6 +123,26 @@ static func count() -> int:
 	return DATA.size()
 
 
+## Xóm trọ: the hub between shifts. Same tiles as levels plus fixtures (HUB_FIXTURES):
+##   G gate to the streets   K Tiệm Cô Tư   B chõng tre (sleep)   P tủ đồ (profile)   N bảng tin
+const HUB_FIXTURES := {"G": "gate", "K": "shop", "B": "bed", "P": "wardrobe", "N": "board"}
+const HUB_MAP := [
+	"######################",
+	"#.T..T.....######.T..#",
+	"#..........######....#",
+	"#.K....H...######..N.#",
+	"#....................#",
+	"#..SS......L......T..#",
+	"#..SS................#",
+	"#.L......######..L...#",
+	"#.T......######.B.P..#",
+	"#........######......#",
+	"#...T.....G....H...T.#",
+	"#....................#",
+	"######################",
+]
+
+
 static func get_level(id: int) -> Dictionary:
 	return DATA[clampi(id, 0, DATA.size() - 1)]
 

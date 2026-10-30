@@ -2,6 +2,8 @@
 
 Game co-op về người bán hàng rong ở Sài Gòn. Gánh hàng qua chợ, phố và chợ đêm để giao đơn trước khi hết ca. Hai thúng hàng đung đưa theo mô hình con lắc: tăng tốc, phanh hay rẽ gắt quá thì hàng văng ra.
 
+Giữa các ca, bạn sống ở Xóm trọ: mỗi sáng ra cổng chọn khu đi bán, chiều tối về mua đồ nghề ở Tiệm Cô Tư, xem bảng tin và hồ sơ, rồi ngủ trên chõng tre để sang ngày mới.
+
 Bài tập lớn CO3045 (Lập trình Game) · Godot 4.7 · chơi 1 người offline hoặc 2–4 người qua mạng LAN.
 
 ![Phố Cổ](docs/images/pho-co.png)
@@ -32,8 +34,9 @@ Hoặc từ dòng lệnh: `godot --path game`.
 
 1. Mọi máy cùng một mạng Wi-Fi hoặc LAN.
 2. Máy chủ phòng: **Chơi cùng bạn → Mở phòng**. Màn hình hiện địa chỉ IP (ví dụ `192.168.1.23`).
-3. Máy khác: **Chơi cùng bạn**, nhập IP đó, **Vào phòng**.
-4. Chủ phòng chọn khu bán. Mâm cỗ ở Chợ Đêm cần ít nhất 2 người.
+3. Máy khác: **Chơi cùng bạn**, nhập IP đó, **Vào phòng**. Mọi người gặp nhau ở Xóm trọ của chủ phòng.
+4. Chủ phòng ra cổng xóm chọn khu bán. Mâm cỗ ở Chợ Đêm cần ít nhất 2 người.
+5. Ví tiền, nâng cấp và ngày thuộc thế giới của chủ phòng. Hồ sơ (nhân vật, thống kê, huy hiệu) là của riêng mỗi người.
 
 Nếu không vào được: cho phép Godot/Ganh qua tường lửa, cổng **UDP 7777**. Mạng trường đôi khi chặn kết nối giữa các máy; khi đó dùng hotspot điện thoại.
 
@@ -46,7 +49,7 @@ Thử trên một máy: chạy hai cửa sổ game, một cửa sổ mở phòng
 | Đi | W A S D / mũi tên | Cần trái |
 | Chạy | giữ Shift | RB |
 | Giữ thăng bằng | giữ Space | B |
-| Lấy / giao / khiêng mâm | E hoặc Enter | A |
+| Lấy / giao / khiêng mâm; dùng đồ trong xóm | E hoặc Enter | A |
 | Tạm dừng | Esc hoặc P | Start |
 
 ## Tài liệu
@@ -67,12 +70,12 @@ Thử trên một máy: chạy hai cửa sổ game, một cửa sổ mở phòng
 game/
   project.godot
   autoload/   game.gd (luồng màn hình), net.gd (ENet), audio.gd. Hai autoload còn lại: core/save.gd, ui/palette.gd
-  core/       logic thuần, test được: pendulum, carrier, locomotion, balance, levels, perks, state_machine, grid_nav, save
-  world/      node trong cảnh: level, shift, hazards, player, stall, customer, motorbike, patrol, tray, map_builder, bot
-  ui/         palette (token + Theme), main_menu, lobby, level_select, level_cards, shop, hud, pause_menu, result, widgets
+  core/       logic thuần, test được: pendulum, carrier, locomotion, balance, levels, perks, profile, state_machine, grid_nav, save
+  world/      node trong cảnh: level, shift, hazards, hub (Xóm trọ), hub_fixture, player, stall, customer, motorbike, patrol, tray, map_builder, bot
+  ui/         palette (token + Theme), main_menu, lobby, level_select, level_cards, shop, profile_screen, board, hub_hud, hub_menu, hud, pause_menu, result, widgets
   scenes/     main.tscn (gốc: World, lớp màn hình, lớp fade)
   assets/     fonts (OFL), audio (tổng hợp)
-  tests/      run_all.sh, run_tests.gd, tray_test, patrol_test, balance_sim.gd
+  tests/      run_all.sh, run_tests.gd, tray_test, patrol_test, hub_test, balance_sim.gd
   tools/      gen_audio.py, gen_textures.py, recolor_buildings.py, export.sh, gallery (xem asset)
   assets/kenney, assets/polypizza   mô hình 3D bên ngoài (xem CREDITS.md)
 ```
@@ -85,9 +88,9 @@ Toàn bộ số cân bằng nằm trong `game/core/balance.gd`; bản đồ và 
 bash game/tests/run_all.sh
 ```
 
-Chạy unit test, test tích hợp mâm cỗ và dân phòng, bảng mô phỏng cân bằng, một ca chơi đơn có bot và một phiên LAN 3 tiến trình trên 127.0.0.1. Cần `godot` 4.7.2 trên PATH (hoặc biến `GODOT`).
+Chạy unit test, test tích hợp mâm cỗ, dân phòng và vòng lặp ngày ở Xóm trọ, bảng mô phỏng cân bằng, một ca chơi đơn có bot, một phiên LAN 3 tiến trình và một phiên LAN ở Xóm trọ (2 máy vào sau). Mọi test dùng file save tạm, không đụng tới save thật. Cần `godot` 4.7.2 trên PATH (hoặc biến `GODOT`).
 
-Tham số dòng lệnh dùng cho kiểm thử (đặt sau `--`): `--solo=<màn>`, `--host=<số người>`, `--join=<ip>`, `--bot`, `--quit-after=<giây>`, `--shot=<file.png>`, `--shot-at=<giây>`, `--press=<action>@<giây>`, `--time=<giây>`, `--unlock-all` (mở mọi màn để demo: `Ganh.exe -- --unlock-all`), `--max-upgrades` (chơi với mọi nâng cấp).
+Tham số dòng lệnh dùng cho kiểm thử (đặt sau `--`): `--solo=<màn>`, `--host=<số người>`, `--join=<ip>`, `--bot`, `--quit-after=<giây>`, `--shot=<file.png>`, `--shot-at=<giây>`, `--press=<action>@<giây>`, `--time=<giây>`, `--unlock-all` (mở mọi màn để demo: `Ganh.exe -- --unlock-all`), `--max-upgrades` (chơi với mọi nâng cấp), `--hub` (vào thẳng Xóm trọ), `--save=<file>` (dùng file save khác).
 
 ## Âm thanh
 

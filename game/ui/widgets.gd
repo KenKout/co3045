@@ -176,13 +176,15 @@ class Stamp extends Control:
 				draw_arc(c, r, a, a + TAU / 24.0, 3, Color(Palette.INK, 0.45), 2.0, true)
 
 
-## "Ngày 3 · Thứ Tư   Ví 250.000đ" chip for screens outside a shift (host's world).
-static func world_chip() -> PanelContainer:
+## "Ngày 3 · Thứ Tư   Ví 250.000đ" chip for screens outside a shift (the room's world).
+static func world_chip(suffix := "") -> PanelContainer:
+	var w: Dictionary = Game.world_view()
+	var day := int(w.get("day", 1))
 	var chip := PanelContainer.new()
 	chip.add_theme_stylebox_override("panel", Palette.box(Palette.CREAM, Palette.INK, 14))
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 18)
 	chip.add_child(h)
-	h.add_child(Palette.label("Ngày %d · %s" % [Save.day(), Balance.weekday(Save.day())], 19, Palette.INK, true))
-	h.add_child(Palette.label("Ví %s" % Balance.format_money(Save.wallet()), 19, Palette.LEAF, true))
+	h.add_child(Palette.label("Ngày %d · %s%s" % [day, Balance.weekday(day), suffix], 19, Palette.INK, true))
+	h.add_child(Palette.label("Ví %s" % Balance.format_money(int(w.get("wallet", 0))), 19, Palette.LEAF, true))
 	return chip

@@ -1,6 +1,6 @@
 # GÁNH! — Game Design Document
 
-Phiên bản 1.1 · CO3045 Lập trình Game · Engine: Godot 4.7
+Phiên bản 1.2 · CO3045 Lập trình Game · Engine: Godot 4.7
 
 > Tài liệu này là mốc nghiệm thu cho Assignment 02. Mọi con số trong bảng cân bằng đều lấy từ `game/core/balance.gd` và `game/core/levels.gd`; nếu hai nơi lệch nhau thì code là nguồn đúng và lệch đó phải được ghi vào [CHANGELOG.md](CHANGELOG.md).
 
@@ -67,7 +67,9 @@ flowchart LR
     H -->|rồi| I[Chấm sao, mở màn tiếp]
 ```
 
-Vòng lặp ngắn (một đơn) kéo dài 15–25 giây. Vòng lặp dài là một ca 2:30–3:20 phút, kết thúc bằng màn hình kết quả và số sao.
+Vòng lặp ngắn (một đơn) kéo dài 15–25 giây. Vòng lặp vừa là một ca 2:30–3:20 phút, kết thúc bằng màn hình kết quả và số sao.
+
+**Vòng lặp ngày** (thêm ở giai đoạn 2, xem mục 3.8): sáng ở Xóm trọ → ra cổng chọn khu → bán một ca → chiều tối về xóm (mua đồ, xem bảng tin, hồ sơ) → ngủ trên chõng tre → ngày mới. Mỗi ngày bán đúng một ca.
 
 ### 2.2 Điều khiển
 
@@ -248,7 +250,7 @@ Cột là áp lực tổng; đường là số cơ chế phải xử lý cùng l
 Thêm sau A02 (xem CHANGELOG). Mục tiêu: cho người chơi lý do quay lại sau khi đã có sao, theo kiểu tiến trình của Stardew Valley.
 
 - **Ví:** cuối mỗi ca, `lãi = max(0, doanh thu − tiền vốn hàng)` cộng vào ví, kể cả khi thua (thua mất sao, không mất tiền đã có). Lần đầu đạt một thử thách được thêm 40.000đ.
-- **Lịch:** mỗi ca là một ngày (Ngày 1 là Thứ Hai). Màn hình chọn khu, sảnh và kết quả hiện ngày và ví. Giai đoạn sau gắn thời tiết và lễ hội vào lịch.
+- **Lịch:** mỗi ngày bán một ca (Ngày 1 là Thứ Hai); ngủ ở Xóm trọ để sang ngày mới (mục 3.8). Giai đoạn sau gắn thời tiết và lễ hội vào lịch.
 - **Chơi mạng:** cả phòng chơi trong thế giới của chủ phòng. Ví, nâng cấp, thử thách và ngày lưu trong save của chủ phòng; host gửi cấp nâng cấp kèm RPC bắt đầu ca, mỗi máy tự tính `Perks` từ đó để mô phỏng thúng của mình.
 
 **Nâng cấp** (Tiệm Cô Tư, `Balance.UPGRADES`, hiệu lực tính trong `core/perks.gd`):
@@ -274,6 +276,28 @@ Tổng 1.870.000đ. Ước lượng bằng bot đi bộ: lãi 100–210k mỗi c
 | Chợ Đêm | Không bị dân phòng bắt · Giao 4 chè ba màu · Giao 2 mâm cỗ (cần 2 người) |
 
 Tem thử thách hiện trên thẻ chọn khu, trong menu tạm dừng và màn hình kết quả.
+
+### 3.8 Xóm trọ, ngày và hồ sơ người chơi
+
+**Xóm trọ** là khu trung tâm đi lại tự do giữa các ca (`world/hub.gd`). Mọi người trong phòng LAN thấy nhau đi lại trong xóm. Đồ vật tương tác (`world/hub_fixture.gd`):
+
+| Đồ vật | Ký hiệu | Chủ phòng bấm E | Người khác bấm E |
+|---|---|---|---|
+| Cổng xóm | `G` | Sáng: chọn khu đi bán. Tối: "Hôm nay bán xong rồi" | Thông báo chủ phòng sẽ chọn |
+| Tiệm Cô Tư | `K` | Mở tiệm nâng cấp (mục 3.7) | Xem số tiền trong ví |
+| Chõng tre | `B` | Ngủ: sang sáng hôm sau (buổi sáng thì bỏ qua ngày) | Thông báo chủ phòng quyết định |
+| Tủ đồ | `P` | Mở hồ sơ của mình | Mở hồ sơ của mình |
+| Bảng tin | `N` | Tin trong ngày, sao và thử thách của mọi khu | như chủ phòng |
+
+**Một ca mỗi ngày.** Lịch ngày chỉ có ý nghĩa khi ngày là tài nguyên: hết ca thì về xóm buổi tối, muốn bán tiếp phải ngủ. Màn kết quả chỉ còn nút "Về xóm trọ". "Bán lại từ đầu" trong menu tạm dừng vẫn có (cùng ngày, ca chưa xong). Ngày lưu hai pha `morning` / `evening` trong thế giới của chủ phòng; ánh sáng xóm đổi theo pha (chiều tối có đèn lồng). Ngày mới hiện thẻ "Ngày N · thứ".
+
+**Chơi mạng ở xóm.** Host gửi `world_view` (ngày, pha, ví, nâng cấp, thử thách, sao) khi cả phòng vào xóm và mỗi khi đổi (mua đồ). Người vào phòng khi host đang ở xóm được đưa thẳng vào xóm; người vào khi host đang ở màn kết quả chờ ở sảnh tới khi host về xóm. Vào phòng giữa ca vẫn bị từ chối như cũ.
+
+**Hồ sơ** (`core/profile.gd`, `ui/profile_screen.gd`) là của riêng từng máy, kể cả khi chơi chung:
+
+- *Nhân vật:* chọn 1 trong 11 nhân vật Kenney và 5 màu nón, xem trước 3D; tên. Ngoại hình gửi qua roster nên bạn bè thấy ngay, kể cả khi đổi trong xóm.
+- *Thống kê:* ca đã bán/thắng, đơn, số món mỗi loại, mâm cỗ, doanh thu mình giao, hàng đổ và tỉ lệ đổ, bị xe quẹt, bị bắt, quãng đường, thời gian chạy, thời gian chơi; mỗi khu: sao, doanh thu cao nhất, số ca. Host đếm phần của từng người trong ca (`Shift.pstats`), quãng đường do máy của người đó đo.
+- *Huy hiệu:* 13 huy hiệu có thanh tiến độ, ví dụ Mở hàng (đơn đầu tiên), Trăm ổ bánh mì, Tay vững (3 ca thắng không đổ), Chân cứng đá mềm (5 km), Ba sao Sài Gòn. Danh hiệu theo số huy hiệu: Người bán mới (0), quen mặt (3), Gánh hàng có tiếng (6), Huyền thoại vỉa hè (10).
 
 ---
 
@@ -390,6 +414,24 @@ Mỗi ký tự là một ô 2 × 2 m. Bản đồ là dữ liệu (`core/levels.
 ##########################
 ```
 
+**Xóm trọ** (22 × 13): khu trung tâm, không có đồng hồ. Chữ cái riêng của xóm ở mục 3.8.
+
+```
+######################
+#.T..T.....######.T..#
+#..........######....#
+#.K....H...######..N.#
+#....................#
+#..SS......L......T..#
+#..SS................#
+#.L......######..L...#
+#.T......######.B.P..#
+#........######......#
+#...T.....G....H...T.#
+#....................#
+######################
+```
+
 ### 4.4 Ảnh trong game
 
 | Hẻm Nhà (hướng dẫn) | Chợ Sáng |
@@ -397,6 +439,8 @@ Mỗi ký tự là một ô 2 × 2 m. Bản đồ là dữ liệu (`core/levels.
 | ![Hẻm Nhà](images/tutorial.png) | ![Chợ Sáng](images/cho-sang.png) |
 | **Phố Cổ** | **Chợ Đêm** |
 | ![Phố Cổ](images/pho-co.png) | ![Chợ Đêm](images/cho-dem.png) |
+| **Xóm trọ buổi sáng** | **Xóm trọ chiều tối** |
+| ![Xóm trọ](images/hub.png) | ![Xóm trọ tối](images/hub-evening.png) |
 
 ---
 
@@ -454,20 +498,24 @@ Bảng màu (trích từ `ui/palette.gd`):
 
 ```mermaid
 flowchart TD
-    M[Menu chính] -->|Chơi một mình| LS[Chọn khu bán]
+    M[Menu chính] -->|Chơi một mình| X[Xóm trọ: sáng / tối]
     M -->|Chơi cùng bạn| LB[Sảnh LAN: mở phòng / nhập IP]
+    LB -->|vào phòng| X
+    M --> PF[Hồ sơ: nhân vật, thống kê, huy hiệu]
     M --> HT[Cách chơi]
     M --> ST[Cài đặt]
+    X -->|tủ đồ| PF
+    X -->|bảng tin| BT[Bảng tin]
+    X -->|tiệm, chủ phòng| SH[Tiệm Cô Tư]
+    X -->|cổng, buổi sáng| LS[Chọn khu bán]
+    X -->|chõng tre| X
     LS --> G[Ca bán + HUD]
-    LS <--> SH[Tiệm Cô Tư: nâng cấp]
-    LB <-->|chủ phòng| SH
-    LB -->|chủ phòng chọn màn| G
-    G -->|Esc| P[Tạm nghỉ: tiếp tục, bán lại, âm lượng, thoát]
+    G -->|Esc| P[Tạm nghỉ: tiếp tục, bán lại, âm lượng, bỏ ca]
     P --> G
-    G -->|hết giờ / bị bắt 3 lần| R[Kết quả: sao, thống kê, mẹo]
-    R -->|Khu tiếp theo / Bán lại| G
-    R -->|Menu / Về sảnh| M
-    R <-->|chủ phòng| SH
+    G -->|hết giờ / bị bắt 3 lần| R[Kết quả: sao, thống kê, thử thách, lãi]
+    R -->|Về xóm trọ| X
+    X -->|Esc| XM[Menu xóm: hồ sơ, bảng tin, cài đặt, rời]
+    XM --> M
 ```
 
 | Menu chính | Chọn khu bán |
@@ -475,8 +523,12 @@ flowchart TD
 | ![Menu](images/menu.png) | ![Chọn màn](images/level-select.png) |
 | **Sảnh LAN** | **Kết quả** |
 | ![Sảnh](images/lobby.png) | ![Kết quả](images/result.png) |
-| **Tiệm Cô Tư** | |
-| ![Tiệm](images/shop.png) | |
+| **Tiệm Cô Tư** | **Bảng tin** |
+| ![Tiệm](images/shop.png) | ![Bảng tin](images/board.png) |
+| **Hồ sơ: nhân vật** | **Hồ sơ: thống kê** |
+| ![Hồ sơ](images/profile.png) | ![Thống kê](images/stats.png) |
+| **Hồ sơ: huy hiệu** | |
+| ![Huy hiệu](images/badges.png) | |
 
 ### 6.3 HUD
 
@@ -545,7 +597,7 @@ flowchart TB
         Game["Game: luồng màn hình, máy trạng thái MENU/LOBBY/PLAYING/RESULT"]
         Net["Net: phiên ENet, danh sách người chơi"]
         Audio["Audio: SFX pool, nhạc, bus"]
-        Save["Save: sao, cài đặt, thế giới (ngày, ví, nâng cấp, thử thách)"]
+        Save["Save: sao, cài đặt, thế giới (ngày, pha, ví, nâng cấp, thử thách), hồ sơ"]
         Palette["Palette: token UI, Theme"]
     end
     subgraph Core["core/ (logic thuần, test được)"]
@@ -557,6 +609,7 @@ flowchart TB
         FSM[StateMachine]
         Nav[GridNav A*]
         Perks[Perks]
+        Profile[Profile]
     end
     subgraph World["world/ (node trong cảnh)"]
         Level --> Shift
@@ -565,11 +618,15 @@ flowchart TB
         Level --> Stall & Customer
         Hazards --> Motorbike & Patrol & CoopTray
         Level --> MapBuilder --> StaticBatcher
+        Hub["Hub (Xóm trọ)"] --> HubFixture
+        Hub --> Player
+        Hub --> MapBuilder
     end
     subgraph UI["ui/"]
         HUD & Menus["MainMenu, Lobby, LevelSelect, Pause, Result"]
     end
     Game --> Level
+    Game --> Hub
     Player --> Carrier --> Pendulum
     Player --> Loco
     Patrol --> FSM & Nav
@@ -620,6 +677,8 @@ Chi tiết ở [CREDITS.md](../CREDITS.md).
 | M9 | Nhạc 3 bài, 14 hiệu ứng âm thanh | Xong |
 | M10 | Bản build Windows và Linux, README, credits | Xong |
 | M11 | (sau A02) Ví, lịch ngày, tiền vốn hàng, 6 nâng cấp, 12 thử thách phụ (mục 3.7) | Xong |
+| M12 | (sau A02) Xóm trọ đi lại tự do, chơi được qua LAN; vòng lặp ngày sáng/tối, một ca mỗi ngày (mục 3.8) | Xong |
+| M13 | (sau A02) Hồ sơ cá nhân: nhân vật và nón, thống kê cả đời, 13 huy hiệu, danh hiệu (mục 3.8) | Xong |
 
 **Ngoài MVP (stretch, không cam kết):** thêm món (phở: đổ thì bỏng); kết nối qua Internet (relay); chơi mạng trên Web (WebRTC); bảng xếp hạng; giọng rao thu âm thật.
 
@@ -669,3 +728,6 @@ Chi tiết ở [CREDITS.md](../CREDITS.md).
 | Ví | Tiền tích luỹ qua các ca (lãi), dùng mua nâng cấp |
 | Tiền vốn | Giá sạp của món đã lấy; trừ vào lãi cuối ca |
 | Thử thách | Mục tiêu phụ của màn, mỗi màn ba cái, thưởng tem và 40.000đ lần đầu |
+| Xóm trọ (hub) | Khu đi lại giữa các ca: cổng, tiệm, chõng tre, tủ đồ, bảng tin |
+| Pha ngày | Sáng (được đi bán) hoặc tối (đã bán, ngủ để sang ngày mới) |
+| Hồ sơ | Ngoại hình, thống kê và huy hiệu của riêng một người chơi |

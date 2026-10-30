@@ -40,6 +40,11 @@ Quy định môn học: mọi thay đổi so với GDD trong A02 phải được
 | 2026-10-30 | Lịch | — → **mỗi ca là một ngày** (Ngày N · thứ) | Nền cho thời tiết, lễ hội và khách quen ở các giai đoạn sau | |
 | 2026-10-30 | Hẻm Nhà | Giá đầy đủ → **khách trả 60%** | Bot kiếm 368k ở Hẻm Nhà, nhiều hơn mọi màn khác; không muốn màn hướng dẫn là chỗ cày tiền tốt nhất. Vẫn dễ đạt 3 sao (bot ~220k / chỉ tiêu 100k) | `--solo=0 --bot` |
 | 2026-10-30 | Chơi mạng | — → **cả phòng dùng thế giới của chủ phòng** (ví, nâng cấp, thử thách, ngày) | Khớp quy tắc host quyết định; tránh lệch chỉ tiêu khi người đã nâng cấp chơi với người mới. Host gửi cấp nâng cấp kèm RPC bắt đầu ca | log `[auto] shift started ... upgrades=` trên client |
+| 2026-10-30 | Luồng màn hình | Menu → chọn khu → ca → kết quả → chọn tiếp → **Menu → Xóm trọ (đi lại tự do) → cổng → ca → kết quả → Xóm trọ** | Người chơi muốn cảm giác tiến trình kiểu Stardew Valley; một nơi để quay về giữa các ca, gặp bạn bè, mua đồ, xem hồ sơ. Sảnh LAN chỉ còn dùng để kết nối | `tests/hub_test.tscn`; ảnh `docs/images/hub.png` |
+| 2026-10-30 | Lịch | Mỗi ca tăng một ngày, bán lại tuỳ ý → **một ca mỗi ngày; hết ca là buổi tối, ngủ trên chõng tre để sang ngày mới**. Bỏ nút "Khu tiếp theo" / "Bán lại" ở màn kết quả | Ngày phải là tài nguyên thì lịch, thời tiết và lễ hội (giai đoạn 3) mới có ý nghĩa. Ngủ chỉ mất vài giây đi bộ nên không phạt việc chơi lại. Bán lại trong ca (menu tạm dừng) vẫn giữ | như trên |
+| 2026-10-30 | Hồ sơ | Chỉ có tên → **hồ sơ cá nhân: chọn nhân vật (11) và màu nón (5), thống kê cả đời, thống kê từng khu, 13 huy hiệu, danh hiệu** | Người chơi yêu cầu; cho mục tiêu dài hạn riêng từng người kể cả khi chơi trong thế giới của chủ phòng. Host đếm phần của từng người để thống kê không bị gộp chung | `tests/run_tests.gd: profile` |
+| 2026-10-30 | Chơi mạng | Chỉ vào phòng từ sảnh trước ca → **vào phòng khi chủ phòng đang ở xóm thì vào thẳng xóm**; giao thức `ganh-0.2` (roster có nhân vật và nón) | Bạn bè đến sau vẫn chơi chung được mà không phải đợi menu | `run_all.sh`: host ở xóm, 2 máy vào sau, cả 3 thấy 3 người |
+| 2026-10-30 | Kiểm thử | Test chạy trên file save thật → **`--save=<file>` cho mọi test tự động** | Test vòng lặp ngày ghi tiền, ngày và hồ sơ; không được đụng vào save của người chơi | `game/tests/run_all.sh` |
 
 ## Cần làm sau playtest người thật
 

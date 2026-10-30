@@ -2,6 +2,7 @@ extends Node
 ## Root of the running game: holds the 3D world, the screen layer and the fade/toast overlay.
 ## Also hosts the command-line automation used by the headless test scripts:
 ##   --solo=<level>            start a solo shift immediately
+##   --hub                     go straight to the Xóm trọ hub (solo, or as host with --host)
 ##   --host[=<players>]        open a LAN room; start level --level when <players> joined
 ##   --join=<ip>               join a room
 ##   --bot[=run]               autopilot the local vendor
@@ -19,6 +20,7 @@ var _toast_label: Label
 var _t := 0.0
 var _shots := []
 var _presses := []  # [time, action]
+var _closed_frame := -100
 
 
 func _ready() -> void:
@@ -65,7 +67,14 @@ func show_screen(c: Control) -> void:
 func clear_screen() -> void:
 	if is_instance_valid(_current):
 		_current.queue_free()
+		_closed_frame = Engine.get_process_frames()
 	_current = null
+
+
+## True while a screen is open, and for a few frames after it closes so the key that
+## closed it does not also reach the world (E / Enter re-opening the same screen).
+func has_screen() -> bool:
+	return is_instance_valid(_current) or Engine.get_process_frames() - _closed_frame < 4
 
 
 func fade_in() -> void:
@@ -96,6 +105,12 @@ func _setup_automation() -> void:
 	if cli.has("solo"):
 		Net.start_solo(cli.get("name", "Bot"))
 		Game.host_start_level(int(cli["solo"]))
+	elif cli.has("hub") and not cli.has("host"):
+		Net.start_solo(cli.get("name", Save.data["name"]))
+		Game.enter_hub()
+	elif cli.has("host") and cli.has("hub"):
+		Net.host(cli.get("name", "Host"))
+		Game.enter_hub()
 	elif cli.has("host"):
 		Net.host(cli.get("name", "Host"))
 		var need := int(cli["host"]) if cli["host"] != "1" else 2
@@ -109,6 +124,8 @@ func _setup_automation() -> void:
 		match cli["screen"]:
 			"levels": Game.show_level_select()
 			"shop": Game.show_shop(Game.show_level_select)
+			"profile": Game.show_profile(Game.show_menu)
+			"board": Game.show_board(Game.show_menu)
 			"lobby": Game.show_lobby()
 			"howto": _current.call("_show_howto")
 			"lobby-host":
@@ -143,6 +160,9 @@ func _process(dt: float) -> void:
 func _print_summary() -> void:
 	var lvl: Node = Game.level
 	var info := {"state": Game.State.keys()[Game.state], "peer": multiplayer.get_unique_id(), "roster": Net.player_count(), "fps": Engine.get_frames_per_second(), "draw_calls": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME), "objects": Performance.get_monitor(Performance.RENDER_TOTAL_OBJECTS_IN_FRAME), "nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT)}
+	if is_instance_valid(Game.hub):
+		info["hub_players"] = Game.hub.players.size()
+		info["hub_day"] = int(Game.hub.view.get("day", 0))
 	if is_instance_valid(lvl):
 		info["money"] = lvl.shift.money
 		info["target"] = lvl.shift.target

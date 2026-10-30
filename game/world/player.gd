@@ -11,6 +11,8 @@ const INTERP_DELAY := 0.1
 var peer_id := 1
 var slot := 0
 var display_name := ""
+var character_name := ""
+var hat_index := 0
 var level: Node  # Level
 var carrier := Carrier.new()
 var is_local := false
@@ -36,10 +38,14 @@ var _ropes: Array[Node3D] = []
 var _basket_items: Array[Node3D] = []
 var _label: Label3D
 var _character: CharacterModel
+var _look_root: Node3D
 
 
-func setup(id: int, slot_index: int, player_name: String, owner_level: Node) -> void:
+## look: {"char": Kenney character name, "hat": index into Profile.HAT_COLORS} from the roster.
+func setup(id: int, slot_index: int, player_name: String, owner_level: Node, look: Dictionary = {}) -> void:
 	peer_id = id
+	character_name = String(look.get("char", PLAYER_CHARACTERS[slot_index % PLAYER_CHARACTERS.size()]))
+	hat_index = int(look.get("hat", 0))
 	slot = slot_index
 	display_name = player_name
 	level = owner_level
@@ -72,12 +78,9 @@ func _build_model() -> void:
 	var c: Color = Palette.PLAYER_COLORS[slot % Palette.PLAYER_COLORS.size()]
 	_model = Node3D.new()
 	add_child(_model)
-	_character = CharacterModel.new(PLAYER_CHARACTERS[slot % PLAYER_CHARACTERS.size()], 1.45)
-	_model.add_child(_character)
-	# nón lá (conical hat) on the big chibi head
-	var hat := Mat.cyl(0.0, 0.5, 0.3, Color("ecd9a0"), Vector3(0, 1.5, 0.02), 12)
-	_model.add_child(hat)
-	_model.add_child(Mat.cyl(0.5, 0.5, 0.025, Color("cbb37a"), Vector3(0, 1.36, 0.02), 12))
+	_look_root = Node3D.new()
+	_model.add_child(_look_root)
+	_build_look()
 	# player-coloured ring on the ground: who is who at a glance
 	var ring := MeshInstance3D.new()
 	var torus := TorusMesh.new()
@@ -119,6 +122,33 @@ func _build_model() -> void:
 	_label = Mat.label3d(display_name, 40, c.lightened(0.35))
 	_label.position = Vector3(0, 2.05, 0)
 	add_child(_label)
+
+
+func _build_look() -> void:
+	for c in _look_root.get_children():
+		c.queue_free()
+	_character = CharacterModel.new(character_name, 1.45)
+	_look_root.add_child(_character)
+	add_hat(_look_root, hat_index)
+
+
+## Applies a roster look change (profile edited while in the hub).
+func set_look(info: Dictionary) -> void:
+	var ch := String(info.get("char", character_name))
+	var hat := int(info.get("hat", hat_index))
+	display_name = String(info.get("name", display_name))
+	if ch == character_name and hat == hat_index:
+		return
+	character_name = ch
+	hat_index = hat
+	_build_look()
+
+
+## nón lá (conical hat) sized for the big chibi head, in the profile's colour.
+static func add_hat(parent: Node3D, index: int) -> void:
+	var c: Color = Profile.HAT_COLORS[clampi(index, 0, Profile.HAT_COLORS.size() - 1)]
+	parent.add_child(Mat.cyl(0.0, 0.5, 0.3, c, Vector3(0, 1.5, 0.02), 12))
+	parent.add_child(Mat.cyl(0.5, 0.5, 0.025, c.darkened(0.15), Vector3(0, 1.36, 0.02), 12))
 
 
 func yaw() -> float:

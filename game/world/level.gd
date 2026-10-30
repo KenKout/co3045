@@ -174,7 +174,7 @@ func _spawn_players() -> void:
 		var id: int = peer_ids[i]
 		var info: Dictionary = Net.roster.get(id, {"name": "Người bán", "slot": i})
 		var p := Player.new()
-		p.setup(id, int(info["slot"]), info["name"], self)
+		p.setup(id, int(info["slot"]), info["name"], self, info)
 		p.position = pts[int(info["slot"]) % pts.size()]
 		entities.add_child(p)
 		p.interact_pressed.connect(_on_interact_pressed)
@@ -327,6 +327,7 @@ func _report_spill(basket: int, item_id: String, pos: Vector3, dir: Vector2) -> 
 			return
 		p.carrier.baskets[basket].remove_at(idx)
 	shift.stats["spilled"] += 1
+	shift.credit(sid, "spilled")
 	broadcast_inventory(p)
 	_spill_fx.rpc(item_id, pos, dir, sid)
 

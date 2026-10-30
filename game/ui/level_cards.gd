@@ -22,7 +22,7 @@ func focus_first() -> void:
 
 func _tile(i: int) -> Button:
 	var cfg := Levels.get_level(i)
-	var unlocked := Save.is_unlocked(i) or Game.cli.has("unlock-all")
+	var unlocked := Game.world_unlocked(i) or Game.cli.has("unlock-all")
 	var b := Button.new()
 	b.custom_minimum_size = Vector2(250, 310)
 	b.disabled = not unlocked or not enabled
@@ -81,13 +81,13 @@ func _tile(i: int) -> Button:
 	var stars := HBoxContainer.new()
 	stars.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	for k in 3:
-		stars.add_child(Widgets.StarIcon.new(26, k < Save.stars(i)))
+		stars.add_child(Widgets.StarIcon.new(26, k < Game.world_stars(i)))
 	var gap := Control.new()
 	gap.custom_minimum_size.x = 14
 	gap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	stars.add_child(gap)
 	# Side challenges: one stamp each, the list itself is in the tooltip.
-	var done := Save.challenges_done(i)
+	var done := Game.world_challenges(i)
 	var tips := ["Thử thách:"]
 	for c in cfg.get("challenges", []):
 		var st := Widgets.Stamp.new(22, done.has(c["id"]))

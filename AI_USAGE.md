@@ -8,6 +8,7 @@ Quy định môn học yêu cầu khai báo mọi việc dùng công cụ AI, k�
 | ui-ux-pro-max (skill cho agent) | Sinh design system gợi ý (phong cách claymorphism, cặp font, checklist) | `docs/DESIGN.md` ghi rõ phần giữ / đổi |
 | Impeccable (skill cho agent) | Tiêu chí kiểm tra UI (tương phản, focus, không dùng emoji làm icon) | Áp dụng khi làm `ui/` |
 | Kiro (agent lập trình) | Giai đoạn 1 mở rộng sau A02: thiết kế và code ví, tiền vốn, lịch ngày, nâng cấp (`core/perks.gd`, `ui/shop.gd`), thử thách phụ; test; cập nhật GDD 3.7 và CHANGELOG | Commit `feat: progression` (2026-10-30) |
+| Kiro (agent lập trình) | Giai đoạn 2: Xóm trọ (`world/hub.gd`, `hub_fixture.gd`, `ui/hub_hud.gd`, `hub_menu.gd`, `board.gd`), vòng lặp ngày, hồ sơ cá nhân (`core/profile.gd`, `ui/profile_screen.gd`), thống kê theo người chơi, test `hub_test`, cập nhật GDD 3.8 và CHANGELOG | Commit `feat: hub` (2026-10-30) |
 
 ## Asset do AI tạo
 

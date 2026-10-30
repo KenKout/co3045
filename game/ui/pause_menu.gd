@@ -44,11 +44,10 @@ func _ready() -> void:
 			toggle()
 			Game.restart_level())
 	v.add_child(SettingsPanel.new())
-	_button(v, "Rời phiên chơi" if Net.online and not Net.is_host() else ("Về sảnh" if Net.online else "Về menu chính"), func():
+	_button(v, "Rời phiên chơi" if Net.online and not Net.is_host() else "Bỏ ca, về xóm", func():
 		get_tree().paused = false
 		if Net.online and not Net.is_host():
-			Net.leave()
-			Game.show_menu()
+			Game.leave_session()
 		else:
 			Game.back_from_level())
 

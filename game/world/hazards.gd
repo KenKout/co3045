@@ -85,6 +85,7 @@ func _step_bikes(dt: float) -> void:
 			if absf(dx) < Balance.BIKE_HIT_RADIUS and absf(dz) < 0.75 and b.speed > Balance.BIKE_HIT_MIN_SPEED and _hit_cd.get(p.peer_id, 0.0) <= 0.0:
 				_hit_cd[p.peer_id] = 1.2
 				level.shift.stats["hits"] += 1
+				level.shift.credit(p.peer_id, "hits")
 				var side := signf(dz) if absf(dz) > 0.05 else 1.0
 				var dv := Vector2(b.dir * 0.5, side).normalized() * Balance.BIKE_KNOCK_SPEED * clampf(b.speed / 6.0, 0.5, 1.2)
 				_player_hit.rpc(p.peer_id, dv, p.global_position)
@@ -130,6 +131,7 @@ func _on_caught(_patrol: Patrol, pl: Player) -> void:
 		_tray_dropped()
 	pl.carrier.clear()
 	level.broadcast_inventory(pl)
+	level.shift.credit(pl.peer_id, "caught")
 	level.shift.add_money(-Balance.CATCH_FINE)
 	_caught_fx.rpc(pl.peer_id, pl.global_position)
 	level.shift.register_catch()
@@ -194,6 +196,9 @@ func _step_tray(dt: float) -> void:
 			var pay := Balance.order_pay({"mam": 1}, 1.0)
 			level.shift.add_money(pay)
 			level.shift.stats["trays"] += 1
+			for holder in [tray.holder_a, tray.holder_b]:
+				level.shift.credit(holder, "trays")
+				level.shift.credit(holder, "earned", pay / 2)
 			level.shift.stats["orders"] += 1
 			level.shift.stats["goods_cost"] += Balance.item_cost("mam")
 			tray.host_delivered()

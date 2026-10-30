@@ -1,5 +1,8 @@
 extends Control
-## Solo level select.
+## Level select: from the hub gate (in_hub) or the --screen=levels shortcut.
+
+## Opened at the hub gate: going back closes the overlay instead of returning to the menu.
+var in_hub := false
 
 
 func _ready() -> void:
@@ -17,6 +20,10 @@ func _ready() -> void:
 	var title := Palette.heading("Chọn khu bán", 64)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
+	if in_hub:
+		var sub := Palette.label("Mỗi ngày bán một ca. Bán xong về xóm nghỉ, sáng mai đi tiếp.", 20, Palette.INK, true)
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(sub)
 	var top := HBoxContainer.new()
 	top.alignment = BoxContainer.ALIGNMENT_CENTER
 	top.add_theme_constant_override("separation", 16)
@@ -27,7 +34,8 @@ func _ready() -> void:
 	shop.pressed.connect(func():
 		Audio.play("ui_click", 0.0)
 		Game.show_shop(Game.show_level_select))
-	top.add_child(shop)
+	if not in_hub:
+		top.add_child(shop)
 	v.add_child(top)
 	var cards := LevelCards.new()
 	cards.picked.connect(func(i): Game.host_start_level(i))
@@ -39,11 +47,19 @@ func _ready() -> void:
 	back.add_theme_stylebox_override("normal", Palette.box(Palette.CREAM))
 	back.pressed.connect(func():
 		Audio.play("ui_click", 0.0)
-		Game.show_menu())
+		_back())
 	v.add_child(back)
 	cards.call_deferred("focus_first")
 
 
+func _back() -> void:
+	if in_hub:
+		Game.main.clear_screen()
+	else:
+		Game.show_menu()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
-		Game.show_menu()
+		get_viewport().set_input_as_handled()
+		_back()

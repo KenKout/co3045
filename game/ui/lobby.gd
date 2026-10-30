@@ -68,7 +68,7 @@ func _connect_view() -> void:
 		if err != OK:
 			_set_status("Không mở được phòng ở cổng %d (lỗi %d). Có thể cổng đang bị dùng." % [Net.PORT, err], true)
 		else:
-			_rebuild())
+			Game.enter_hub())
 
 	var join_p := _card(row, "Vào phòng", "Nhập địa chỉ IP mà chủ phòng thấy trên màn hình của họ.")
 	_ip = LineEdit.new()
@@ -138,7 +138,7 @@ func _room_view() -> void:
 	cards.picked.connect(func(i): Game.host_start_level(i))
 	_body.add_child(cards)
 	if not Net.is_host():
-		var wait := Palette.label("Chờ chủ phòng chọn khu bán...", 20, Palette.INK, true)
+		var wait := Palette.label("Đang chờ chủ phòng về xóm trọ...", 20, Palette.INK, true)
 		wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_body.add_child(wait)
 	_status = Palette.label("", 18, Palette.INK_SOFT, true)

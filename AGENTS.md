@@ -21,7 +21,7 @@ Chạy từ thư mục gốc của repo. Cần `godot` 4.7.2 trên PATH (hoặc 
 | Build Windows/Linux/Web + zip | `bash game/tools/export.sh` (ra `build/`, không commit) |
 | Sinh lại âm thanh / texture / màu nhà | `python3 game/tools/gen_audio.py`, `gen_textures.py`, `recolor_buildings.py` |
 
-Tham số tự động hoá (đặt sau `--`): `--solo=<màn>`, `--host=<n>`, `--join=<ip>`, `--bot`, `--quit-after=<s>`, `--shot=<png>`, `--shot-at=<s>`, `--press=<action>@<s>`, `--time=<s>`, `--unlock-all`, `--max-upgrades`, `--screen=levels|shop|lobby|lobby-host|howto`, `--zoom=<k>`, `--debug`, `--botlog`. Xem `game/scenes/main.gd`.
+Tham số tự động hoá (đặt sau `--`): `--solo=<màn>`, `--host=<n>`, `--join=<ip>`, `--bot`, `--quit-after=<s>`, `--shot=<png>`, `--shot-at=<s>`, `--press=<action>@<s>`, `--time=<s>`, `--unlock-all`, `--max-upgrades`, `--hub`, `--save=<file>`, `--screen=levels|shop|profile|board|lobby|lobby-host|howto`, `--profile-tab=<0-2>`, `--zoom=<k>`, `--debug`, `--botlog`. Xem `game/scenes/main.gd`.
 
 Chụp màn hình khi không có màn hình thật:
 
@@ -33,10 +33,12 @@ Thêm `--rendering-driver opengl3 --rendering-method gl_compatibility` để xem
 
 ## Kiến trúc
 
-- `core/`: logic thuần, không phụ thuộc cảnh, có unit test (`SwingPendulum`, `Carrier`, `Locomotion`, `Balance`, `Levels`, `Perks`, `StateMachine`, `GridNav`, `Save`).
+- `core/`: logic thuần, không phụ thuộc cảnh, có unit test (`SwingPendulum`, `Carrier`, `Locomotion`, `Balance`, `Levels`, `Perks`, `Profile`, `StateMachine`, `GridNav`, `Save`).
 - `autoload/`: `Game` (luồng màn hình), `Net` (ENet), `Audio`. Hai autoload còn lại là `Save` (`core/save.gd`) và `Palette` (`ui/palette.gd`).
-- `world/`: node trong cảnh. `Level` sở hữu `Shift` (đồng hồ, tiền, đơn) và `Hazards` (xe máy, dân phòng, mâm cỗ). Hình học tĩnh dựng bởi `MapBuilder` rồi gộp mesh bằng `StaticBatcher`.
+- `world/`: node trong cảnh. `Level` sở hữu `Shift` (đồng hồ, tiền, đơn) và `Hazards` (xe máy, dân phòng, mâm cỗ). `Hub` là Xóm trọ giữa các ca; nó có cùng giao diện nhỏ mà `Player` cần từ level (`perks`, `accepting_input()`, `on_local_spill()`, `local_player()`). Hình học tĩnh dựng bởi `MapBuilder` rồi gộp mesh bằng `StaticBatcher`.
 - `ui/`: mọi màn hình dựng bằng code từ token trong `Palette`; không có file `.tscn` cho UI.
+
+**Thế giới và hồ sơ:** `Save.world()` (ngày, pha sáng/tối, ví, nâng cấp, thử thách) và sao thuộc chủ phòng; UI đọc qua `Game.world_view()` (máy khách nhận bản host gửi). `Save.profile()` là của riêng mỗi máy. Test tự động phải chạy với `--save=<file tạm>`.
 
 **Quy tắc mạng:** host (peer 1) quyết định đồng hồ, tiền, đơn, inventory, AI và mâm cỗ. Mỗi máy tự mô phỏng di chuyển và độ lắc thúng của nhân vật mình. Hành động của người chơi đi qua RPC `_req_*` tới host, host kiểm tra rồi phát lại. Chơi đơn dùng `OfflineMultiplayerPeer` nên đi cùng đường code; đừng viết nhánh riêng cho chơi đơn.
 

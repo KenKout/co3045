@@ -93,24 +93,12 @@ func _ready() -> void:
 	buttons.add_theme_constant_override("separation", 12)
 	v.add_child(buttons)
 	var first: Button = null
+	# One shift per day: after the result everybody goes back to the hub for the evening.
 	if Net.is_host():
-		var has_next := won and int(result.get("level", 0)) + 1 < Levels.count()
-		if has_next:
-			first = _button(buttons, "Khu tiếp theo", Game.next_level)
-		var again := _button(buttons, "Bán lại", Game.restart_level, has_next)
-		if first == null:
-			first = again
-		_button(buttons, "Tiệm Cô Tư", func(): Game.show_shop(Game.show_last_result), true)
+		first = _button(buttons, "Về xóm trọ", Game.enter_hub)
 	else:
-		buttons.add_child(Palette.label("Chờ chủ phòng chọn...", 18, Palette.INK_SOFT, true))
-	var out := _button(buttons, "Về sảnh" if Net.online else "Menu", func():
-		if Net.online and not Net.is_host():
-			Net.leave()
-			Game.show_menu()
-		else:
-			Game.back_from_level(), true)
-	if first == null:
-		first = out
+		buttons.add_child(Palette.label("Chờ chủ phòng về xóm...", 18, Palette.INK_SOFT, true))
+		first = _button(buttons, "Rời phòng", Game.leave_session, true)
 	first.call_deferred("grab_focus")
 	modulate.a = 0.0
 	create_tween().tween_property(self, "modulate:a", 1.0, 0.35).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_EXPO)

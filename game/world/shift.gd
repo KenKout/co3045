@@ -9,6 +9,8 @@ var target := 0
 var catches := 0
 var running := false
 var stats := {"orders": 0, "spilled": 0, "lost_orders": 0, "caught": 0, "trays": 0, "hits": 0, "goods_cost": 0, "delivered": {}}
+## Host only: each vendor's share of the stats, for personal profiles. peer id -> counters.
+var pstats := {}
 
 var _sync_acc := 0.0
 var _last_tick := -1
@@ -106,6 +108,8 @@ func _req_deliver(customer_index: int) -> void:
 			remaining[id] -= 1
 			given += 1
 			stats["delivered"][id] = int(stats["delivered"].get(id, 0)) + 1
+			var mine: Dictionary = player_stats(sid)["delivered"]
+			mine[id] = int(mine.get(id, 0)) + 1
 		if remaining[id] == 0:
 			remaining.erase(id)
 	if given == 0:
@@ -115,6 +119,8 @@ func _req_deliver(customer_index: int) -> void:
 		var pay := int(round(Balance.order_pay(c.original, c.patience_left / c.patience_total) * float(level.cfg.get("price_mult", 1.0))))
 		money += pay
 		stats["orders"] += 1
+		credit(sid, "orders")
+		credit(sid, "earned", pay)
 		_clear_order.rpc(c.index, true)
 		c.next_order_in = level.rng.randf_range(2.0, 6.0)
 		level.fx_all("deliver", c.global_position + Vector3(0, 2.0, 0), "+" + Balance.format_money(pay), Palette.LEAF_LIGHT, sid)
@@ -129,6 +135,17 @@ func _req_deliver(customer_index: int) -> void:
 func _delivered_note() -> void:
 	if level.tutorial:
 		level.tutorial.note("delivered")
+
+
+func player_stats(peer: int) -> Dictionary:
+	if not pstats.has(peer):
+		pstats[peer] = {"orders": 0, "spilled": 0, "hits": 0, "caught": 0, "trays": 0, "earned": 0, "delivered": {}}
+	return pstats[peer]
+
+
+func credit(peer: int, key: String, amount := 1) -> void:
+	var d := player_stats(peer)
+	d[key] = int(d[key]) + amount
 
 
 func add_money(amount: int) -> void:
@@ -180,7 +197,7 @@ func _finish(won: bool, reason: String) -> void:
 	var result := {"won": won, "reason": reason, "money": money, "target": target, "stars": stars,
 		"level": level.level_id, "stats": stats, "time_left": time_left,
 		"profit": profit, "met": met, "fresh": fresh, "day": Save.day(),
-		"wallet_gain": profit + fresh.size() * Balance.CHALLENGE_BONUS}
+		"wallet_gain": profit + fresh.size() * Balance.CHALLENGE_BONUS, "players": pstats}
 	_end.rpc(result)
 
 

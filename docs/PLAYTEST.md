@@ -8,12 +8,14 @@ Chạy lại: `bash game/tests/run_all.sh`
 
 | Kiểm thử | Nội dung | Kết quả |
 |---|---|---|
-| `tests/run_tests.gd` | 64 kiểm tra: chu kỳ con lắc khớp lý thuyết (1,554 s), damping, độc lập frame rate, góc nghỉ = −atan(a/g), xếp hàng vào thúng nhẹ, thứ tự đổ, phạt lệch cân, công thức tiền và sao, bản đồ hợp lệ, mọi sạp/khách đi tới được, FSM, ví và nâng cấp, Perks, thử thách phụ | 64/64 đạt |
+| `tests/run_tests.gd` | 79 kiểm tra: chu kỳ con lắc khớp lý thuyết (1,554 s), damping, độc lập frame rate, góc nghỉ = −atan(a/g), xếp hàng vào thúng nhẹ, thứ tự đổ, phạt lệch cân, công thức tiền và sao, bản đồ hợp lệ, mọi sạp/khách đi tới được, FSM, ví và nâng cấp, Perks, thử thách phụ, ngày sáng/tối, hồ sơ và huy hiệu, mọi đồ vật trong xóm đi tới được | 79/79 đạt |
 | `tests/tray_test.tscn` | Hai người khiêng mâm đi bộ tới tiệc cưới (giao được, nghiêng tối đa 14,6°); chạy giật (mâm đổ); một người không giữ được mâm quá 3 s | Đạt (lần đầu phát hiện lỗi damping, xem CHANGELOG) |
+| `tests/hub_test.tscn` | Vòng lặp ngày qua cảnh thật: xóm buổi sáng → cổng mở chọn khu → ca → kết quả (ghi hồ sơ, chuyển tối) → cổng đóng → tủ đồ mở hồ sơ → ngủ → sáng hôm sau | Đạt (16 kiểm tra) |
 | `tests/patrol_test.tscn` | Dân phòng bỏ qua người tay không; thấy người gánh hàng trong vùng nhìn; không thấy sau lưng, sau nhà, dưới mái hiên; chuỗi patrol → suspicious → chase → bắt trong 4,3 s; tịch thu hàng | Đạt |
 | `tests/balance_sim.gd` | Bảng đỉnh lắc cho 12 thao tác (GDD 3.2) | Dùng để chỉnh số |
 | Ca chơi đơn có bot | `--solo=N --bot`: bot đi bộ, giữ thăng bằng gần đích, không né nguy hiểm | Hẻm Nhà 394k / 100k; Chợ Sáng 226–316k / 150k; Phố Cổ 293–473k / 200k (3–5 món đổ, 3–5 lần bị xe quẹt); Chợ Đêm thua vì bị bắt 3 lần (bot không né dân phòng) |
 | Phiên LAN | 1 host + 2 client trên 127.0.0.1, Chợ Đêm, 25 s | Cả 3 vào ca, cùng số tiền; host rời thì client về menu kèm thông báo |
+| Phiên LAN ở xóm | Host vào Xóm trọ trước, 2 client vào sau (cách nhau 2 s) | Cả 3 máy thấy 3 người bán trong xóm |
 | Hiệu năng | Chợ Đêm 1280×720, đếm draw call | ~510 draw call (asset Kenney, gộp mesh theo vật liệu). FPS **chưa đo trên GPU thật**: môi trường phát triển chỉ có render phần mềm (llvmpipe, 7 FPS), không đại diện cho máy người chơi |
 
 Giới hạn: bot không phải người. Nó cho biết luật có chạy và số liệu có hợp lý không, nhưng không trả lời được game có dễ hiểu, có vui, điều khiển có "đầm tay" không.

@@ -108,8 +108,9 @@ func _row(parent: Control, id: String) -> Button:
 		b.disabled = Save.wallet() < cost
 	b.pressed.connect(func():
 		if Save.buy_upgrade(id):
+			Game.push_world()
 			Audio.play("deliver", 0.0)
-			Game.main.toast("Đã mua %s" % up["name"])
+			Game.main.toast("Đã mua %s. Cô Tư: \"%s\"" % [up["name"], ["Dùng bền nha con!", "Đồ tốt đó, gánh cho vững!", "Cô bớt cho con chút rồi đó."][randi() % 3]])
 			_rebuild(id))
 	v.add_child(b)
 	return b
