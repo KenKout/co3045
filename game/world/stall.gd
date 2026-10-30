@@ -2,7 +2,8 @@ class_name Stall
 extends StaticBody3D
 ## Supply stall: pressing interact nearby adds one item to the player's lighter basket.
 
-const AWNING := {"banh_mi": Color("e76f51"), "trung": Color("2a9d8f"), "che": Color("8e6cc0"), "mam": Color("c0392b")}
+const AWNING := {"banh_mi": Color("e76f51"), "trung": Color("2a9d8f"), "che": Color("8e6cc0"), "mam": Color("c0392b"),
+	"dua": Color("4e8a4a"), "pho": Color("b23a2b"), "nuoc_mia": Color("7ab547")}
 
 var index := 0
 var item_id := "banh_mi"
@@ -43,6 +44,46 @@ func _ready() -> void:
 		var pot := Models.fitted("food-kit", "pot-stew", 0.42)
 		pot.position = Vector3(0.45, 0.8, -0.25)
 		add_child(pot)
+	elif item_id == "pho":
+		var pot := Models.fitted("food-kit", "pot-stew", 0.5)
+		pot.position = Vector3(0.45, 0.8, -0.25)
+		add_child(pot)
+		var steam := CPUParticles3D.new()
+		steam.amount = 10
+		steam.lifetime = 1.6
+		steam.direction = Vector3.UP
+		steam.spread = 12.0
+		steam.initial_velocity_min = 0.3
+		steam.initial_velocity_max = 0.6
+		steam.gravity = Vector3(0, 0.1, 0)
+		steam.scale_amount_min = 0.6
+		steam.scale_amount_max = 1.2
+		var puff := SphereMesh.new()
+		puff.radius = 0.06
+		puff.height = 0.12
+		steam.mesh = puff
+		var sm := StandardMaterial3D.new()
+		sm.albedo_color = Color(1, 1, 1, 0.35)
+		sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		steam.material_override = sm
+		steam.position = Vector3(0.45, 1.15, -0.25)
+		add_child(steam)
+	elif item_id == "dua":
+		for k in 3:
+			var c := Models.fitted("food-kit", "coconut", 0.3)
+			c.position = Vector3(0.3 + k * 0.18, 0.8 + (0.18 if k == 1 else 0.0), -0.3)
+			add_child(c)
+	elif item_id == "nuoc_mia":
+		# the cane press: a box with a wheel and cane stalks
+		add_child(Mat.box(Vector3(0.45, 0.4, 0.35), Color("9aa5ad"), Vector3(0.45, 1.0, -0.25)))
+		var wheel := Mat.cyl(0.16, 0.16, 0.05, Color("4a3a30"), Vector3(0.7, 1.05, -0.25), 12)
+		wheel.rotation.z = PI / 2
+		add_child(wheel)
+		for k in 3:
+			var cane := Mat.cyl(0.025, 0.025, 1.0, Color("7ab547"), Vector3(0.2 + k * 0.05, 1.1, -0.45), 5)
+			cane.rotation.z = 0.25
+			add_child(cane)
 	elif item_id == "trung":
 		var bowl := Models.fitted("food-kit", "bowl", 0.4)
 		bowl.position = Vector3(0.45, 0.8, -0.25)

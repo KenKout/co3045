@@ -1,6 +1,7 @@
 extends Node
-## Hazards and the co-op tray: spawns motorbikes and patrols, runs their AI on the host,
-## resolves hits/catches and replicates poses to peers at 20 Hz.
+## Hazards and the co-op tray: spawns motorbikes, traffic lights, patrols and dogs, runs their
+## AI on the host, resolves hits / catches / bites, sends wind gusts, and replicates poses to
+## peers at 20 Hz.
 
 const SNAPSHOT_HZ := 20.0
 const BIKE_COLORS := [Color("d62828"), Color("1d3557"), Color("f4a261"), Color("2a9d8f"), Color("e9c46a"), Color("6d597a")]
@@ -9,6 +10,12 @@ var level: Node
 var bikes: Array[Motorbike] = []
 var patrols: Array[Patrol] = []
 var tray: CoopTray = null
+var dogs: Array[Dog] = []
+## Traffic lights (Ngã Tư): true while bikes must stop at the crossings.
+var red := false
+var _signal_t := 0.0
+var _signal_lamps: Array[MeshInstance3D] = []
+var _gust_t := 0.0
 
 var _snap_acc := 0.0
 var _hit_cd := {}  # peer -> seconds
@@ -37,6 +44,20 @@ func _ready() -> void:
 		level.entities.add_child(p)
 		patrols.append(p)
 		j += 1
+	var k := 0
+	for y in level.map.size():
+		for x in level.map[y].length():
+			if level.map[y][x] == "g":
+				var d := Dog.new()
+				d.setup(k, Levels.tile_to_world(x, y), level)
+				d.barked.connect(_on_bark)
+				d.bit.connect(_on_bite)
+				level.entities.add_child(d)
+				dogs.append(d)
+				k += 1
+	if cfg.has("signals"):
+		_build_signals(cfg["signals"])
+	_gust_t = Balance.GUST_EVERY * level.rng.randf_range(0.6, 1.4)
 	for y in level.map.size():
 		var x: int = level.map[y].find("m")
 		if x >= 0:
@@ -56,9 +77,13 @@ func _physics_process(dt: float) -> void:
 		return
 	for peer in _hit_cd.keys():
 		_hit_cd[peer] = maxf(0.0, _hit_cd[peer] - dt)
+	_step_signals(dt)
 	_step_bikes(dt)
 	for p in patrols:
 		p.ai_step(dt)
+	for d in dogs:
+		d.ai_step(dt)
+	_step_gusts(dt)
 	if tray:
 		_step_tray(dt)
 	_snap_acc += dt
@@ -78,6 +103,13 @@ func _step_bikes(dt: float) -> void:
 		for o in bikes:
 			if o != b and o.lane_z == b.lane_z:
 				obstacles.append([o.position.x, false])
+		if red:
+			# Stop before each crossing ahead, unless already too close to brake comfortably.
+			for cx in level.cfg["signals"]["crossings"]:
+				var stop: float = float(cx) - b.dir * 3.2
+				var gap: float = (stop - b.position.x) * b.dir
+				if gap > b.speed * b.speed / (2.0 * Balance.BIKE_BRAKE_DECEL) + 0.6:
+					obstacles.append([stop, false])
 		b.ai_step(dt, obstacles)
 		for p in players:
 			var dx: float = p.global_position.x - b.position.x
@@ -112,6 +144,115 @@ func _player_hit(peer: int, dv: Vector2, pos: Vector3) -> void:
 	if p and p == level.local_player():
 		p.apply_hit(dv, Balance.STUN_HIT)
 		level.camera.add_trauma(0.6)
+
+
+# ---------------------------------------------------------------- traffic lights
+func _build_signals(sig: Dictionary) -> void:
+	var h: int = level.map.size()
+	for cx in sig["crossings"]:
+		var y := 0
+		while y < h:
+			if level.map[y][0] == "=":
+				# a pole on each kerb of this road, lamp facing the camera
+				for side in [-1, 2]:
+					var z: float = (y + (0 if side < 0 else 2)) * Balance.TILE + side * 0.3
+					var pole := Node3D.new()
+					pole.position = Vector3(float(cx) + 2.4, 0, z)
+					level.entities.add_child(pole)
+					pole.add_child(Mat.cyl(0.06, 0.06, 2.6, Color("3a3a3a"), Vector3(0, 1.3, 0), 6))
+					pole.add_child(Mat.box(Vector3(0.3, 0.55, 0.22), Color("222222"), Vector3(0, 2.75, 0)))
+					var lamp := Mat.sphere(0.11, Color("4caf50"), Vector3(0, 2.75, 0.13), 8, 3.0)
+					pole.add_child(lamp)
+					_signal_lamps.append(lamp)
+				y += 2
+			else:
+				y += 1
+	_apply_signal()
+
+
+func _step_signals(dt: float) -> void:
+	if not level.cfg.has("signals"):
+		return
+	var sig: Dictionary = level.cfg["signals"]
+	_signal_t += dt
+	if _signal_t >= float(sig["red"] if red else sig["green"]):
+		_signal_t = 0.0
+		_set_signal.rpc(not red)
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_signal(is_red: bool) -> void:
+	red = is_red
+	_apply_signal()
+	Audio.play("signal", 0.02, -10.0)
+	if level.hud:
+		level.hud.toast("Đèn đỏ: xe dừng, sang đường!" if red else "Đèn xanh: xe chạy", Palette.LEAF if red else Palette.DANGER)
+
+
+func _apply_signal() -> void:
+	for l in _signal_lamps:
+		l.material_override = Mat.flat(Color("e53935") if red else Color("4caf50"), 3.0)
+
+
+# ---------------------------------------------------------------- wind gusts (rain, shower)
+func _step_gusts(dt: float) -> void:
+	if not level.gusty():
+		return
+	_gust_t -= dt
+	if _gust_t > 0.0:
+		return
+	_gust_t = Balance.GUST_EVERY * level.rng.randf_range(0.6, 1.4)
+	var a: float = level.rng.randf() * TAU
+	_gust.rpc(Vector2(cos(a), sin(a)) * Balance.GUST_KICK)
+
+
+@rpc("authority", "call_local", "reliable")
+func _gust(dv: Vector2) -> void:
+	var p: Player = level.local_player()
+	if p:
+		p.carrier.kick(dv)
+		level.camera.add_trauma(0.15)
+	if level.hud:
+		level.hud.toast("Gió giật!", Palette.INK_SOFT)
+
+
+# ---------------------------------------------------------------- dogs
+func _on_bark(d: Dog) -> void:
+	var heard := false
+	for p in patrols:
+		heard = p.hear(d.global_position) or heard
+	_bark_fx.rpc(d.global_position, heard)
+
+
+@rpc("authority", "call_local", "reliable")
+func _bark_fx(pos: Vector3, heard: bool) -> void:
+	Audio.play("bark", 0.08)
+	Fx.float_text(level.entities, "Gâu gâu!", pos + Vector3(0, 1.6, 0), Color("ffd166"), 50)
+	if heard and level.hud:
+		level.hud.toast("Chó sủa: dân phòng đang tới xem!", Palette.DANGER)
+
+
+func _on_bite(d: Dog, p: Player) -> void:
+	level.shift.stats["bitten"] += 1
+	level.shift.credit(p.peer_id, "bitten")
+	var to := Vector2(p.global_position.x - d.global_position.x, p.global_position.z - d.global_position.z)
+	var dv := to.normalized() * Balance.DOG_BITE_KICK if to.length() > 0.01 else Vector2(0, Balance.DOG_BITE_KICK)
+	var stolen := p.carrier.remove_item("banh_mi")
+	if stolen:
+		level.broadcast_inventory(p)
+	_bite_fx.rpc(p.peer_id, dv, p.global_position, stolen)
+	if tray_holds(p.peer_id):
+		_tray_dropped()
+
+
+@rpc("authority", "call_local", "reliable")
+func _bite_fx(peer: int, dv: Vector2, pos: Vector3, stolen: bool) -> void:
+	Audio.play("bonk", 0.1)
+	Fx.float_text(level.entities, "Chó tha mất bánh mì!" if stolen else "Bị chó đớp!", pos + Vector3(0, 2.2, 0), Color("ffab91"), 46)
+	var p: Player = level.get_player(peer)
+	if p and p == level.local_player():
+		p.apply_hit(dv, Balance.DOG_BITE_STUN)
+		level.camera.add_trauma(0.45)
 
 
 # ---------------------------------------------------------------- patrols
@@ -232,6 +373,8 @@ func _send_snapshot() -> void:
 		f.append_array([b.position.x, b.speed])
 	for p in patrols:
 		f.append_array([p.global_position.x, p.global_position.z, p.yaw(), float(p.state_code())])
+	for d in dogs:
+		f.append_array([d.global_position.x, d.global_position.z, d._yaw, float(d.state), d._attack])
 	var ints := PackedInt32Array()
 	if tray:
 		f.append_array([tray.global_position.x, tray.global_position.y, tray.global_position.z, tray.tilt_deg])
@@ -252,5 +395,10 @@ func _snapshot(f: PackedFloat32Array, ints: PackedInt32Array) -> void:
 			return
 		p.set_net_pose(Vector3(f[k], 0, f[k + 1]), f[k + 2], int(f[k + 3]))
 		k += 4
+	for d in dogs:
+		if k + 4 >= f.size():
+			return
+		d.set_net_pose(Vector3(f[k], 0, f[k + 1]), f[k + 2], int(f[k + 3]), f[k + 4] > 0.0)
+		k += 5
 	if tray and k + 3 < f.size() and ints.size() >= 3:
 		tray.set_net(ints[0], Vector3(f[k], f[k + 1], f[k + 2]), f[k + 3], ints[1], ints[2])

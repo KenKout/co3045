@@ -244,12 +244,13 @@ func _stats_tab() -> void:
 		["Ca đã bán", "%d (thắng %d)" % [int(s.get("shifts", 0)), int(s.get("wins", 0))]],
 		["Đơn đã giao", str(int(s.get("orders", 0)))],
 		["Bánh mì / Trứng / Chè", "%d / %d / %d" % [int(dl.get("banh_mi", 0)), int(dl.get("trung", 0)), int(dl.get("che", 0))]],
+		["Dừa / Phở / Nước mía", "%d / %d / %d" % [int(dl.get("dua", 0)), int(dl.get("pho", 0)), int(dl.get("nuoc_mia", 0))]],
 		["Mâm cỗ đã khiêng", str(int(s.get("trays", 0)))],
 		["Doanh thu bạn mang về", Balance.format_money(int(s.get("earned", 0)))],
 		["Hàng bị đổ", "%d (%.0f%% số món)" % [spilled, spill_rate]],
 		["Ca thắng không đổ món nào", str(int(s.get("clean_wins", 0)))],
 		["Bị xe quẹt", str(int(s.get("hits", 0)))],
-		["Bị dân phòng bắt", str(int(s.get("caught", 0)))],
+		["Bị dân phòng bắt / chó đớp", "%d / %d" % [int(s.get("caught", 0)), int(s.get("bitten", 0))]],
 		["Quãng đường gánh", "%.2f km" % (float(s.get("distance", 0.0)) / 1000.0)],
 		["Thời gian chạy", _duration(float(s.get("run_time", 0.0)))],
 		["Thời gian chơi", _duration(float(p.get("play_time", 0.0)))],
@@ -286,14 +287,14 @@ func _stats_tab() -> void:
 func _badges_tab() -> void:
 	var list := Profile.badges(Save.profile(), Levels.count())
 	var grid := GridContainer.new()
-	grid.columns = 3
-	grid.add_theme_constant_override("h_separation", 12)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 10)
+	grid.add_theme_constant_override("v_separation", 8)
 	_content.add_child(grid)
 	for b in list:
 		var card := PanelContainer.new()
 		card.add_theme_stylebox_override("panel", Palette.box(Color.WHITE if b["done"] else Palette.PAPER, Palette.INK, 12, 2, false))
-		card.custom_minimum_size = Vector2(300, 0)
+		card.custom_minimum_size = Vector2(226, 0)
 		grid.add_child(card)
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 10)
@@ -306,7 +307,9 @@ func _badges_tab() -> void:
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		h.add_child(v)
 		v.add_child(Palette.label(b["name"], 17, Palette.INK if b["done"] else Palette.INK_SOFT, true))
-		v.add_child(Palette.label(b["desc"], 14, Palette.INK_SOFT))
+		var dsc := Palette.label(b["desc"], 13, Palette.INK_SOFT)
+		dsc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(dsc)
 		if not b["done"]:
 			var bar := ProgressBar.new()
 			bar.show_percentage = false

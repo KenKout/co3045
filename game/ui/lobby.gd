@@ -127,16 +127,7 @@ func _room_view() -> void:
 	count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_body.add_child(count)
 	if Net.is_host():
-		var world_row := HBoxContainer.new()
-		world_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		world_row.add_theme_constant_override("separation", 16)
-		world_row.add_child(Widgets.world_chip())
-		_button(world_row, "Tiệm Cô Tư", func(): Game.show_shop(Game.show_lobby))
-		_body.add_child(world_row)
-	var cards := LevelCards.new()
-	cards.enabled = Net.is_host()
-	cards.picked.connect(func(i): Game.host_start_level(i))
-	_body.add_child(cards)
+		_button(_body, "Về xóm trọ", Game.enter_hub).size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	if not Net.is_host():
 		var wait := Palette.label("Đang chờ chủ phòng về xóm trọ...", 20, Palette.INK, true)
 		wait.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -147,10 +138,7 @@ func _room_view() -> void:
 		Net.leave()
 		Game.show_menu(), true)
 	leave.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	if Net.is_host():
-		cards.call_deferred("focus_first")
-	else:
-		leave.call_deferred("grab_focus")
+	leave.call_deferred("grab_focus")
 
 
 func _card(parent: Control, title: String, text: String) -> VBoxContainer:

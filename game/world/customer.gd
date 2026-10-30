@@ -10,11 +10,13 @@ var patience_left := 0.0
 var patience_total := 1.0
 var next_order_in := 0.0  # host only
 var wedding := false  # the co-op drop-off table
+var vip := false  # "khách sộp" event: pays double, waits less
 
 var _bubble: Label3D
 var _bar_bg: MeshInstance3D
 var _bar: MeshInstance3D
 var _marker: MeshInstance3D
+var _vip_label: Label3D
 var _model: Node3D
 var _character: CharacterModel
 var _guests: Array = []
@@ -94,6 +96,9 @@ func _ready() -> void:
 	diamond.rings = 2
 	_marker = Mat.mesh(diamond, Palette.TURMERIC, Vector3(0, 2.95, 0), 1.2)
 	ui.add_child(_marker)
+	_vip_label = Mat.label3d("Khách sộp ×2", 34, Color("ffd166"), Color("7a4a10"))
+	_vip_label.position = Vector3(0, 3.35, 0)
+	ui.add_child(_vip_label)
 	refresh()
 
 
@@ -116,6 +121,7 @@ func set_order(remaining: Dictionary, orig: Dictionary, left: float, total: floa
 func clear_order(happy: bool) -> void:
 	order = {}
 	original = {}
+	vip = false
 	_react = 1.0 if happy else -1.0
 	if _character:
 		_character.emote("emote-yes" if happy else "emote-no", 1.0)
@@ -135,6 +141,8 @@ func refresh() -> void:
 	_bar.visible = has_order() and not wedding
 	_bar_bg.visible = _bar.visible
 	_marker.visible = has_order()
+	_vip_label.visible = has_order() and vip
+	_marker.material_override = Mat.flat(Color("ffd166") if vip else Palette.TURMERIC, 1.6 if vip else 1.2)
 
 
 func _process(dt: float) -> void:

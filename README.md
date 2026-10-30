@@ -94,7 +94,7 @@ Tham số dòng lệnh dùng cho kiểm thử (đặt sau `--`): `--solo=<màn>`
 
 ## Âm thanh
 
-Toàn bộ âm thanh được tạo bằng `python3 game/tools/gen_audio.py` (cần numpy). Chạy lại script sẽ ghi đè `game/assets/audio/*.wav`.
+Âm thanh và nhạc là bản thu CC0 (Kenney, OpenGameArt, Wikimedia Commons), danh sách ở [CREDITS.md](CREDITS.md). Tải lại: `python3 game/tools/fetch_audio.py` (cần ffmpeg và mạng).
 
 ## Giới hạn đã biết
 

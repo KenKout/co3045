@@ -38,6 +38,7 @@ var _unseen_time := 0.0
 var _perceive_cd := 0.0
 var _repath_cd := 0.0
 var _look_dir := 1.0
+var _arrived_at := -1.0
 
 var _cone: MeshInstance3D
 var _character: CharacterModel
@@ -177,6 +178,7 @@ func _update_chase(dt: float) -> void:
 
 
 func _enter_search() -> void:
+	_arrived_at = -1.0
 	_speed = Balance.PATROL_WALK_SPEED * 1.3
 	_path_to(last_known)
 	_look_dir = 1.0 if randf() > 0.5 else -1.0
@@ -184,13 +186,29 @@ func _enter_search() -> void:
 
 func _update_search(dt: float) -> void:
 	if _path_i >= _path.size():
+		if _arrived_at < 0.0:
+			_arrived_at = fsm.time_in_state
 		_yaw += _look_dir * dt * 1.8  # look around
 	var seen := _perceive()
 	if seen:
 		target = seen
 		fsm.go(&"chase")
-	elif fsm.time_in_state > Balance.PATROL_SEARCH_TIME + 2.0:
+	elif _arrived_at >= 0.0 and fsm.time_in_state > maxf(Balance.PATROL_SEARCH_TIME + 2.0, _arrived_at + Balance.PATROL_SEARCH_TIME):
 		fsm.go(&"patrol")
+	elif fsm.time_in_state > 15.0:
+		fsm.go(&"patrol")  # could not get there
+
+
+## A dog barked at `pos`: a patrol on its round (or merely suspicious) walks over to look.
+## Returns true if this patrol reacts.
+func hear(pos: Vector3) -> bool:
+	if fsm.current != &"patrol" and fsm.current != &"suspicious":
+		return false
+	if _flat(pos - global_position).length() > Balance.DOG_BARK_HEAR:
+		return false
+	last_known = pos
+	fsm.go(&"search")
+	return true
 
 
 func _enter_cooldown() -> void:

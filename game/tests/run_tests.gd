@@ -20,6 +20,7 @@ func _init() -> void:
 	test_challenges()
 	test_profile()
 	test_hub_map()
+	test_weather_and_goods()
 	test_levels_well_formed()
 	test_levels_reachable()
 	test_state_machine()
@@ -212,6 +213,26 @@ func test_profile() -> void:
 	check(int(old["stats"]["shifts"]) == 1 and int(old["stats"]["orders"]) == 12, "old profiles missing counters still record")
 
 
+func test_weather_and_goods() -> void:
+	check(Balance.weather_for(1, 5) == "sun" and Balance.weather_for(2, 5) == "sun", "the first two days are always sunny")
+	var same := true
+	var kinds := {}
+	for d in range(3, 200):
+		same = same and Balance.weather_for(d, 42) == Balance.weather_for(d, 42)
+		kinds[Balance.weather_for(d, 42)] = int(kinds.get(Balance.weather_for(d, 42), 0)) + 1
+	check(same, "weather is deterministic per (seed, day), so tomorrow can be forecast")
+	check(kinds.size() == 3 and int(kinds["sun"]) > int(kinds["rain"]), "all three weathers occur, sun most often: %s" % str(kinds))
+	check(approx(Balance.pay_mult({"banh_mi": 1}, "rain", false, false), 1.2, 0.001), "rain pays +20%")
+	check(approx(Balance.pay_mult({"che": 1}, "hot", false, false), 1.25, 0.001) and approx(Balance.pay_mult({"banh_mi": 1}, "hot", false, false), 1.0, 0.001), "hot days boost only cold goods")
+	check(approx(Balance.pay_mult({"banh_mi": 1}, "sun", true, true), 3.0, 0.001), "golden hour x VIP = x3")
+	var c := Carrier.new()
+	c.add_item("dua")
+	c.add_item("banh_mi")
+	check(approx(c.imbalance_kg(), 1.2, 0.001) and c.threshold_deg(1) < 44.0 - 5.0, "a coconut tips the pole: 1.2 kg imbalance lowers the other basket's spill angle")
+	for id in Balance.STALL_CHARS.values():
+		check(Balance.ITEMS.has(id), "stall letter maps to a known item: %s" % id)
+
+
 func test_hub_map() -> void:
 	var map: Array = Levels.HUB_MAP
 	var w: int = map[0].length()
@@ -256,10 +277,9 @@ func test_levels_well_formed() -> void:
 		check(ok, "level %d map is rectangular" % i)
 		var text := "".join(map)
 		check(text.count("S") >= 4, "level %d has spawn tiles for 4 players" % i)
-		var stall_for := {"banh_mi": "a", "trung": "b", "che": "c"}
 		var stocked := true
 		for id in cfg["items"]:
-			stocked = stocked and text.contains(stall_for[id])
+			stocked = stocked and text.contains(Balance.STALL_CHARS.find_key(id))
 		check(stocked, "level %d has a stall for every ordered item" % i)
 		for route in cfg["patrols"]:
 			for wp in route:
@@ -278,7 +298,7 @@ func test_levels_reachable() -> void:
 				var ch: String = map[y][x]
 				if ch == "S" and spawn == Vector3.ZERO:
 					spawn = Levels.tile_to_world(x, y)
-				elif ch in ["a", "b", "c", "C", "m", "W"]:
+				elif ch in ["C", "m", "W", "g"] or Balance.STALL_CHARS.has(ch):
 					targets.append([ch, Vector2i(x, y)])
 		var all_ok := true
 		for t in targets:

@@ -46,6 +46,27 @@ class ItemIcon extends Control:
 				draw_colored_polygon(PackedVector2Array([Vector2(s.x * 0.24, s.y * 0.48), Vector2(s.x * 0.76, s.y * 0.48), Vector2(s.x * 0.73, s.y * 0.66), Vector2(s.x * 0.27, s.y * 0.66)]), Color("d94f70"))
 				cup.append(cup[0])
 				draw_polyline(cup, ink, 2.0, true)
+			"dua":
+				draw_circle(c, s.x * 0.38, col)
+				draw_arc(c, s.x * 0.38, 0, TAU, 24, ink, 2.0, true)
+				draw_circle(c + Vector2(0, -s.y * 0.1), s.x * 0.16, Color("f2f2e6"))
+				draw_line(c + Vector2(s.x * 0.05, -s.y * 0.2), c + Vector2(s.x * 0.28, -s.y * 0.44), ink, 2.0, true)
+			"pho":
+				var bowl := PackedVector2Array([Vector2(s.x * 0.1, s.y * 0.45), Vector2(s.x * 0.9, s.y * 0.45), Vector2(s.x * 0.72, s.y * 0.85), Vector2(s.x * 0.28, s.y * 0.85)])
+				draw_colored_polygon(bowl, Color("fdf6e9"))
+				draw_rect(Rect2(Vector2(s.x * 0.14, s.y * 0.42), Vector2(s.x * 0.72, s.y * 0.08)), col)
+				bowl.append(bowl[0])
+				draw_polyline(bowl, ink, 2.0, true)
+				for k in 2:
+					var x := s.x * (0.4 + k * 0.2)
+					draw_line(Vector2(x, s.y * 0.35), Vector2(x + s.x * 0.05, s.y * 0.12), Color(ink, 0.5), 2.0, true)
+			"nuoc_mia":
+				var glass := PackedVector2Array([Vector2(s.x * 0.25, s.y * 0.12), Vector2(s.x * 0.75, s.y * 0.12), Vector2(s.x * 0.66, s.y * 0.9), Vector2(s.x * 0.34, s.y * 0.9)])
+				draw_colored_polygon(glass, col)
+				draw_rect(Rect2(Vector2(s.x * 0.33, s.y * 0.22), Vector2(s.x * 0.34, s.y * 0.14)), Color(1, 1, 1, 0.8))
+				glass.append(glass[0])
+				draw_polyline(glass, ink, 2.0, true)
+				draw_line(Vector2(s.x * 0.58, s.y * 0.02), Vector2(s.x * 0.52, s.y * 0.5), Palette.TERRACOTTA, 2.5, true)
 			_:
 				draw_circle(c, s.x * 0.42, col)
 				draw_arc(c, s.x * 0.42, 0, TAU, 24, ink, 2.0, true)

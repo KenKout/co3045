@@ -134,6 +134,7 @@ func _show_howto() -> void:
 		["Gánh hàng", "Hàng vào thúng nhẹ hơn để đòn gánh cân. Thúng lắc theo mọi cú tăng tốc, phanh và rẽ."],
 		["Đổ hàng", "Khi góc lắc vượt vạch đỏ, món dễ vỡ nhất văng ra. Chè %d°, trứng %d°, bánh mì %d°. Giữ Space để thúng hết lắc." % [Balance.ITEMS["che"]["spill_deg"], Balance.ITEMS["trung"]["spill_deg"], Balance.ITEMS["banh_mi"]["spill_deg"]]],
 		["Xóm trọ", "Mỗi ngày bán một ca. Sáng ra cổng xóm chọn khu; tối về mua đồ ở Tiệm Cô Tư rồi ngủ trên chõng tre. Tủ đồ mở hồ sơ, thống kê và huy hiệu."],
+		["Thời tiết, chó", "Mưa có gió giật làm thúng lắc nhưng khách trả thêm. Bảng tin trong xóm báo trước thời tiết ngày mai. Chó hẻm ngủ: đi rón rén (giữ Space) qua thì không sao, chạy qua là bị rượt, và tiếng sủa gọi dân phòng tới."],
 		["Phố xá", "Xe máy bóp còi rồi phanh, nhưng không kịp nếu bạn bước ra sát đầu xe. Dân phòng bắt ai đang gánh hàng: núp dưới mái hiên."],
 		["Điều khiển", "W A S D đi · Shift chạy · Space giữ thăng bằng · E lấy / giao · Esc tạm dừng. Có hỗ trợ tay cầm."],
 	]

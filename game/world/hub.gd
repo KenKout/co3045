@@ -54,7 +54,9 @@ func _ready() -> void:
 	hud = HudScript.new()
 	hud.hub = self
 	add_child(hud)
-	Audio.music("music_night" if is_evening() else "music_day")
+	var rain := String(view.get("weather", "sun")) == "rain" and not is_evening()
+	Audio.music("music_night" if is_evening() else ("music_rain" if rain else "music_day"))
+	Audio.ambience("amb_rain" if rain else "")
 
 
 func _build_environment() -> void:
@@ -63,6 +65,7 @@ func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("2a2440") if evening else Color("f6d8a8")
+	var rainy := String(view.get("weather", "sun")) == "rain" and not evening
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("8a6aa8") if evening else Color("c9d6ec")
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
@@ -83,6 +86,11 @@ func _build_environment() -> void:
 	else:
 		env.ambient_light_energy = 0.2 if evening else 0.12
 		sun.light_energy = 0.25 if evening else 0.4
+	if rainy:
+		env.background_color = Color("9aa3ad")
+		env.ambient_light_color = Color("8090a8")
+		sun.light_color = Color("c8d0dc")
+		sun.light_energy *= 0.55
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)

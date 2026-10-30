@@ -42,7 +42,7 @@ func _ready() -> void:
 	add_child(we)
 	add_child(sun)
 	MapBuilder.build(self, map, false, rng, true)
-	var stall_items := {"a": "banh_mi", "b": "trung", "c": "che"}
+	var stall_items := Balance.STALL_CHARS
 	var n := 0
 	for y in map.size():
 		for x in map[y].length():

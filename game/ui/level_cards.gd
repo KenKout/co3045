@@ -1,6 +1,6 @@
 class_name LevelCards
-extends HBoxContainer
-## Row of level tiles. A tile shows time of day, name, goal, stars and lock state.
+extends GridContainer
+## Grid of level tiles (3 per row). A tile shows time of day, name, goal, stars and lock state.
 
 signal picked(level_id: int)
 
@@ -9,8 +9,10 @@ var _first: Button
 
 
 func _ready() -> void:
-	add_theme_constant_override("separation", 18)
-	alignment = BoxContainer.ALIGNMENT_CENTER
+	columns = 3
+	add_theme_constant_override("h_separation", 16)
+	add_theme_constant_override("v_separation", 14)
+	size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	for i in Levels.count():
 		add_child(_tile(i))
 
@@ -24,7 +26,7 @@ func _tile(i: int) -> Button:
 	var cfg := Levels.get_level(i)
 	var unlocked := Game.world_unlocked(i) or Game.cli.has("unlock-all")
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(250, 310)
+	b.custom_minimum_size = Vector2(330, 222)
 	b.disabled = not unlocked or not enabled
 	var normal := Palette.box(Palette.CREAM)
 	normal.content_margin_left = 0
@@ -55,13 +57,13 @@ func _tile(i: int) -> Button:
 	bs.content_margin_bottom = 10
 	band.add_theme_stylebox_override("panel", bs)
 	band.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	band.custom_minimum_size.y = 92
+	band.custom_minimum_size.y = 72
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", -8)
 	bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var fg := Palette.CREAM if cfg["night"] else Palette.INK
 	bv.add_child(Palette.label("Màn %d" % i if i > 0 else "Hướng dẫn", 16, fg, true))
-	bv.add_child(Palette.heading(cfg["name"], 36, fg))
+	bv.add_child(Palette.heading(cfg["name"], 30, fg))
 	band.add_child(bv)
 	v.add_child(band)
 	var body := VBoxContainer.new()
@@ -73,9 +75,11 @@ func _tile(i: int) -> Button:
 		m.add_theme_constant_override("margin_" + s, 18)
 	m.add_child(body)
 	v.add_child(m)
-	var blurb := Palette.label(cfg["blurb"] if unlocked else "Đạt ít nhất 1 sao ở màn trước để mở.", 16, Palette.INK)
+	var blurb := Palette.label(cfg["blurb"] if unlocked else "Đạt ít nhất 1 sao ở màn trước để mở.", 14, Palette.INK)
 	blurb.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	blurb.custom_minimum_size = Vector2(214, 96)
+	blurb.custom_minimum_size = Vector2(294, 58)
+	blurb.max_lines_visible = 3
+	blurb.tooltip_text = cfg["blurb"]
 	body.add_child(blurb)
 	body.add_child(Palette.label("Chỉ tiêu %s · %d:%02d" % [Balance.format_money(Balance.scaled_target(cfg["target"], Net.player_count())), cfg["time"] / 60, cfg["time"] % 60], 15, Palette.INK_SOFT, true))
 	var stars := HBoxContainer.new()

@@ -15,9 +15,9 @@ func _ready() -> void:
 	var v := VBoxContainer.new()
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_theme_constant_override("separation", 26)
+	v.add_theme_constant_override("separation", 16)
 	add_child(v)
-	var title := Palette.heading("Chọn khu bán", 64)
+	var title := Palette.heading("Chọn khu bán", 52)
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(title)
 	if in_hub:

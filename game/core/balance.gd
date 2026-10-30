@@ -67,7 +67,53 @@ const ITEMS := {
 	"trung": {"name": "Trứng vịt lộn", "price": 20, "cost": 6, "mass": 0.5, "spill_deg": 37.0, "color": Color("efe6d2")},
 	"che": {"name": "Chè ba màu", "price": 25, "cost": 7, "mass": 0.6, "spill_deg": 31.0, "color": Color("7bb662")},
 	"mam": {"name": "Mâm cỗ", "price": 120, "cost": 35, "mass": 4.0, "spill_deg": 31.0, "color": Color("c0392b")},
+	# Phase 3 goods. dừa is heavy (tips the pole), phở is hot (spilling it burns), nước mía melts
+	# (its orders wait less). See GDD 3.9.
+	"dua": {"name": "Dừa tươi", "price": 30, "cost": 9, "mass": 1.5, "spill_deg": 50.0, "color": Color("6a994e")},
+	"pho": {"name": "Phở", "price": 35, "cost": 10, "mass": 0.9, "spill_deg": 33.0, "color": Color("e9c46a"), "hot": true},
+	"nuoc_mia": {"name": "Nước mía", "price": 18, "cost": 4, "mass": 0.5, "spill_deg": 39.0, "color": Color("b5d99c"), "melts": true},
 }
+## Stall letter in level maps for each item.
+const STALL_CHARS := {"a": "banh_mi", "b": "trung", "c": "che", "d": "dua", "p": "pho", "n": "nuoc_mia"}
+## Spilling hot phở burns the carrier: stun (s).
+const BURN_STUN := 0.8
+## Orders that include nước mía wait this fraction of the level's patience (the ice melts).
+const MELT_PATIENCE := 0.7
+
+# Dogs (chó): sleep in a corner, wake on running / hurrying vendors with goods, chase and nip.
+const DOG_WAKE_RADIUS := 4.5
+## A vendor moving slower than this (bracing, 1.8 m/s) can tiptoe past a sleeping dog.
+const DOG_TIPTOE_SPEED := 2.2
+const DOG_SPEED := 4.9
+const DOG_CHASE_TIME := 4.0
+const DOG_BITE_RADIUS := 0.9
+const DOG_BITE_KICK := 2.4
+const DOG_BITE_STUN := 0.4
+const DOG_LEASH := 9.0
+const DOG_REST := 5.0
+## Patrols within this distance hear a bark and come to look.
+const DOG_BARK_HEAR := 14.0
+
+# Weather (one per day, from the calendar) and in-shift events
+const WEATHER := {
+	"sun": {"name": "Nắng đẹp", "desc": "Trời đẹp, bán bình thường."},
+	"hot": {"name": "Nắng gắt", "desc": "Khách mau sốt ruột (kiên nhẫn ×0,85), nhưng chè và nước mía bán thêm 25%."},
+	"rain": {"name": "Mưa chiều", "desc": "Gió giật làm thúng lắc. Ít người bán nên khách trả thêm 20%."},
+}
+const HOT_PATIENCE := 0.85
+const HOT_COLD_BONUS := 1.25
+const RAIN_PAY := 1.2
+## Rain gusts: every GUST_EVERY s (± 40%) the wind kicks every carrier's baskets by GUST_KICK m/s.
+const GUST_EVERY := 7.0
+const GUST_KICK := 1.1
+const EVENTS := {
+	"golden": {"name": "Giờ vàng", "desc": "Khách trả gấp rưỡi", "time": 20.0},
+	"vip": {"name": "Khách sộp", "desc": "Một khách trả gấp đôi, nhưng không chờ lâu", "time": 0.0},
+	"shower": {"name": "Mưa rào", "desc": "Gió giật bất chợt", "time": 18.0},
+}
+const GOLDEN_PAY := 1.5
+const VIP_PAY := 2.0
+const VIP_PATIENCE := 0.6
 
 # Progression (wallet, upgrades, side challenges)
 ## Upgrades bought with the wallet. Each tier adds per_tier to one Perks stat.
@@ -108,6 +154,35 @@ static func shift_profit(revenue: int, goods_cost: int) -> int:
 static func upgrade_cost(id: String, current_tier: int) -> int:
 	var costs: Array = UPGRADES[id]["costs"]
 	return int(costs[current_tier]) if current_tier < costs.size() else -1
+
+
+## Weather of a calendar day. Deterministic per (world seed, day) so the board can forecast
+## tomorrow and every peer agrees. Day 1-2 are always sunny (first impressions).
+static func weather_for(day: int, world_seed: int = 0) -> String:
+	if day <= 2:
+		return "sun"
+	var r := RandomNumberGenerator.new()
+	r.seed = hash([world_seed, day])
+	var x := r.randf()
+	if x < 0.25:
+		return "rain"
+	if x < 0.42:
+		return "hot"
+	return "sun"
+
+
+## Pay multiplier for one order under the day's weather and active events.
+static func pay_mult(items: Dictionary, weather: String, golden: bool, vip: bool) -> float:
+	var m := 1.0
+	if weather == "rain":
+		m *= RAIN_PAY
+	elif weather == "hot" and (items.has("che") or items.has("nuoc_mia")):
+		m *= HOT_COLD_BONUS
+	if golden:
+		m *= GOLDEN_PAY
+	if vip:
+		m *= VIP_PAY
+	return m
 
 
 static func weekday(day: int) -> String:

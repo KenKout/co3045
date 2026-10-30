@@ -19,9 +19,10 @@ Chạy từ thư mục gốc của repo. Cần `godot` 4.7.2 trên PATH (hoặc 
 | Toàn bộ test | `bash game/tests/run_all.sh` (phải in `ALL CHECKS PASSED`) |
 | Bảng mô phỏng độ lắc | `godot --headless --path game -s res://tests/balance_sim.gd` |
 | Build Windows/Linux/Web + zip | `bash game/tools/export.sh` (ra `build/`, không commit) |
-| Sinh lại âm thanh / texture / màu nhà | `python3 game/tools/gen_audio.py`, `gen_textures.py`, `recolor_buildings.py` |
+| Tải lại âm thanh (CC0, cần ffmpeg) | `python3 game/tools/fetch_audio.py` |
+| Sinh lại texture / màu nhà | `python3 game/tools/gen_textures.py`, `recolor_buildings.py` |
 
-Tham số tự động hoá (đặt sau `--`): `--solo=<màn>`, `--host=<n>`, `--join=<ip>`, `--bot`, `--quit-after=<s>`, `--shot=<png>`, `--shot-at=<s>`, `--press=<action>@<s>`, `--time=<s>`, `--unlock-all`, `--max-upgrades`, `--hub`, `--save=<file>`, `--screen=levels|shop|profile|board|lobby|lobby-host|howto`, `--profile-tab=<0-2>`, `--zoom=<k>`, `--debug`, `--botlog`. Xem `game/scenes/main.gd`.
+Tham số tự động hoá (đặt sau `--`): `--solo=<màn>`, `--host=<n>`, `--join=<ip>`, `--bot`, `--quit-after=<s>`, `--shot=<png>`, `--shot-at=<s>`, `--press=<action>@<s>`, `--time=<s>`, `--unlock-all`, `--max-upgrades`, `--hub`, `--save=<file>`, `--screen=levels|shop|profile|board|lobby|lobby-host|howto`, `--profile-tab=<0-2>`, `--weather=sun|hot|rain`, `--event=golden|vip|shower`, `--no-events`, `--zoom=<k>`, `--debug`, `--botlog`. Xem `game/scenes/main.gd`.
 
 Chụp màn hình khi không có màn hình thật:
 
@@ -53,6 +54,7 @@ Thêm `--rendering-driver opengl3 --rendering-method gl_compatibility` để xem
 
 ## Asset và giấy phép
 
+- Ưu tiên asset thật (bản thu, mô hình có sẵn) hơn asset tự sinh bằng code. Âm thanh mới: thêm vào `SOUNDS` trong `tools/fetch_audio.py` kèm tác giả và trang nguồn, rồi chép bảng `assets/audio/SOURCES.md` vào CREDITS.
 - Chỉ dùng asset CC0 hoặc có giấy phép cho phép dùng lại. Mỗi asset mới phải thêm vào `CREDITS.md` (tác giả, nguồn, giấy phép, đường dẫn). Xe máy là CC BY 3.0, bắt buộc ghi công.
 - Asset Kenney nằm ở `game/assets/kenney/<pack>/` cùng `License.txt` và `Textures/colormap.png` (các model dùng chung texture này qua đường dẫn tương đối).
 - Việc dùng AI phải ghi vào `AI_USAGE.md`.

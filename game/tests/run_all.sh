@@ -27,6 +27,14 @@ timeout 120 "$G" --headless res://tests/patrol_test.tscn 2>&1 | grep -E "^(ok|FA
 step "day loop integration test (hub -> shift -> evening -> sleep)"
 timeout 120 "$G" --headless res://tests/hub_test.tscn -- --save="$T/hub.json" 2>&1 | grep -E "^(ok|FAIL)|hub test|SCRIPT ERROR" ; [ "${PIPESTATUS[0]}" = 0 ] || fail=1
 
+step "phase 3 hazards (dogs wake / bark / patrol hears, traffic lights)"
+timeout 120 "$G" --headless res://tests/hazard_test.tscn -- --save="$T/hz.json" 2>&1 | grep -E "^(ok|FAIL)|hazard test|SCRIPT ERROR" ; [ "${PIPESTATUS[0]}" = 0 ] || fail=1
+
+step "rainy shift with a VIP event (Hẻm Sâu, 25 s)"
+out=$(timeout 120 "$G" --headless -- --solo=5 --bot --weather=rain --event=vip --unlock-all --quit-after=25 --save="$T/rain.json" 2>&1)
+echo "$out" | grep -E "SCRIPT ERROR" && fail=1
+echo "$out" | grep -q "weather=rain" && echo "rain shift ran" || { echo "rain shift did not start"; fail=1; }
+
 step "balance simulation (peak swing per manoeuvre)"
 timeout 120 "$G" --headless -s res://tests/balance_sim.gd 2>&1 | grep "^|"
 

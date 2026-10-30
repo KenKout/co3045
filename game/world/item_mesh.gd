@@ -7,6 +7,9 @@ const MODELS := {
 	"trung": ["egg", 0.1],
 	"che": ["ice-cream-cup", 0.15],
 	"mam": ["cake", 0.5],
+	"dua": ["coconut", 0.2],
+	"pho": ["bowl", 0.18],
+	"nuoc_mia": ["soda-glass", 0.14],
 }
 
 

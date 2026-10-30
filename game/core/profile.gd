@@ -7,7 +7,7 @@ const HAT_COLORS := [Color("ecd9a0"), Color("e76f51"), Color("2a9d8f"), Color("8
 const HAT_NAMES := ["Nón lá", "Nón đỏ", "Nón xanh", "Nón tím", "Nón trắng"]
 
 ## Lifetime counters; "delivered" is per item id.
-const COUNTERS := ["shifts", "wins", "orders", "spilled", "hits", "caught", "trays", "earned", "clean_wins", "distance", "run_time"]
+const COUNTERS := ["shifts", "wins", "orders", "spilled", "hits", "caught", "trays", "earned", "clean_wins", "distance", "run_time", "bitten"]
 
 ## Badges: stat path, threshold, name, description. "stars_all" is a special rule.
 const BADGES := [
@@ -23,6 +23,9 @@ const BADGES := [
 	{"id": "trays", "name": "Đôi bạn cùng tiến", "desc": "Giao 5 mâm cỗ", "stat": "trays", "n": 5},
 	{"id": "caught", "name": "Chạy trời không khỏi nắng", "desc": "Bị dân phòng bắt 10 lần", "stat": "caught", "n": 10},
 	{"id": "spilled", "name": "Đổ là chuyện thường", "desc": "Làm đổ 100 món", "stat": "spilled", "n": 100},
+	{"id": "dua", "name": "Gánh dừa", "desc": "Giao 30 trái dừa", "stat": "delivered.dua", "n": 30},
+	{"id": "pho", "name": "Phở nóng đây", "desc": "Giao 30 tô phở", "stat": "delivered.pho", "n": 30},
+	{"id": "bitten", "name": "Kẻ thù của chó hẻm", "desc": "Bị chó đớp 5 lần", "stat": "bitten", "n": 5},
 	{"id": "stars_all", "name": "Ba sao Sài Gòn", "desc": "Đạt 3 sao ở mọi khu", "stat": "", "n": 0},
 ]
 
@@ -47,7 +50,7 @@ static func record_shift(p: Dictionary, entry: Dictionary) -> void:
 		s["wins"] = int(s.get("wins", 0)) + 1
 		if int(entry.get("spilled", 0)) == 0:
 			s["clean_wins"] = int(s.get("clean_wins", 0)) + 1
-	for k in ["orders", "spilled", "hits", "caught", "trays", "earned"]:
+	for k in ["orders", "spilled", "hits", "caught", "trays", "earned", "bitten"]:
 		s[k] = int(s.get(k, 0)) + int(entry.get(k, 0))
 	for k in ["distance", "run_time"]:
 		s[k] = float(s.get(k, 0.0)) + float(entry.get(k, 0.0))

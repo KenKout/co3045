@@ -50,8 +50,14 @@ func _ready() -> void:
 	var news := PanelContainer.new()
 	news.add_theme_stylebox_override("panel", Palette.box(Palette.CREAM, Palette.INK, 10, 2, false))
 	news.rotation_degrees = -0.6
-	var nl := Palette.label("Tin trong xóm: " + NEWS[(day - 1) % NEWS.size()], 19, Palette.INK, true)
-	news.add_child(nl)
+	var nv0 := VBoxContainer.new()
+	nv0.add_theme_constant_override("separation", 2)
+	nv0.add_child(Palette.label("Tin trong xóm: " + NEWS[(day - 1) % NEWS.size()], 19, Palette.INK, true))
+	var today: Dictionary = Balance.WEATHER[String(w.get("weather", "sun"))]
+	var tomorrow: Dictionary = Balance.WEATHER[String(w.get("tomorrow", "sun"))]
+	nv0.add_child(Palette.label("Hôm nay: %s. %s" % [today["name"], today["desc"]], 17, Palette.INK_SOFT, true))
+	nv0.add_child(Palette.label("Dự báo ngày mai: %s" % tomorrow["name"], 17, Color("3d5a80"), true))
+	news.add_child(nv0)
 	v.add_child(news)
 
 	var grid := GridContainer.new()

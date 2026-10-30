@@ -20,7 +20,7 @@ var data := {
 
 static func new_world() -> Dictionary:
 	# phase: "morning" (a shift can start) or "evening" (sold today; sleep to start the next day)
-	return {"day": 1, "phase": "morning", "wallet": 0, "earned_total": 0, "upgrades": {}, "challenges": {}}
+	return {"day": 1, "phase": "morning", "seed": randi() % 1000000, "wallet": 0, "earned_total": 0, "upgrades": {}, "challenges": {}}
 
 
 func _ready() -> void:

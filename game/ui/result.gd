@@ -73,6 +73,10 @@ func _ready() -> void:
 		rows.append(["Bị xe quẹt", str(st.get("hits", 0))])
 	if not lvl["patrols"].is_empty():
 		rows.append(["Bị dân phòng bắt", str(st.get("caught", 0))])
+	if "".join(lvl["map"]).contains("g"):
+		rows.append(["Bị chó đớp", str(st.get("bitten", 0))])
+	if int(st.get("burns", 0)) > 0:
+		rows.append(["Bị phở làm bỏng", str(st.get("burns", 0))])
 	for r in rows:
 		grid.add_child(Palette.label(r[0], 19, Palette.INK_SOFT, true))
 		grid.add_child(Palette.label(r[1], 19, Palette.INK, true))

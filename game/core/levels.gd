@@ -3,8 +3,11 @@ extends RefCounted
 ## Level data. Maps are ASCII grids, one tile = Balance.TILE metres.
 ##   #  building / wall          .  sidewalk           =  road (motorbikes)
 ##   S  player spawn             C  customer           a/b/c  stall: bánh mì / trứng / chè
+##   d/p/n  stall: dừa / phở / nước mía                g  sleeping dog (walkable)
 ##   H  awning (hideout)         T  tree               L  lantern post
 ##   m  mâm cỗ table (co-op)     W  wedding table (co-op drop-off)
+## "signals": traffic lights on the roads: crossings (world x of each zebra) and the
+##   green / red durations in seconds. Bikes stop before a crossing on red.
 ## "price_mult": optional pay multiplier (Hẻm Nhà neighbours pay less, so the tutorial is not the best grind).
 ## "challenges": three optional goals per level, judged by challenges_met() at the end of a won shift.
 
@@ -116,6 +119,65 @@ const DATA := [
 			[Vector2i(22, 12), Vector2i(3, 12), Vector2i(3, 14), Vector2i(22, 14)],
 		],
 	},
+	{
+		"name": "Ngã Tư",
+		"subtitle": "Đèn xanh đèn đỏ",
+		"blurb": "Xe đông và nhanh, nhưng dừng lại khi đèn đỏ. Canh đèn mà băng qua vạch sang đường. Dừa nặng: tự cân hai thúng.",
+		"time": 180, "target": 330, "night": false, "tutorial": false,
+		"items": ["banh_mi", "trung", "dua", "nuoc_mia"], "patience": 55.0, "order_max": 3,
+		"challenges": [{"id": "dua", "text": "Giao 6 trái dừa", "kind": "deliver", "item": "dua", "n": 6}, {"id": "no_hit", "text": "Không bị xe quẹt lần nào", "kind": "no_hit"}, {"id": "nuoc_mia", "text": "Giao 6 ly nước mía", "kind": "deliver", "item": "nuoc_mia", "n": 6}],
+		"map": [
+			"########################",
+			"#SS....d.....n.......C.#",
+			"#SS..T.......C....b....#",
+			"#..C.....a.........T...#",
+			"#......................#",
+			"========================",
+			"========================",
+			"#...C.....n......C.....#",
+			"#..T....C.....d....a...#",
+			"#......................#",
+			"========================",
+			"========================",
+			"#......................#",
+			"#.C...b......n....C..C.#",
+			"#.........T.......L....#",
+			"########################",
+		],
+		"bikes": [[5, 1, 8.5, 3], [6, -1, 7.5, 3], [10, 1, 8.0, 3], [11, -1, 9.0, 3]],
+		"signals": {"crossings": [10.0, 30.0], "green": 7.0, "red": 5.0},
+		"patrols": [],
+	},
+	{
+		"name": "Hẻm Sâu",
+		"subtitle": "Chó hẻm và tô phở",
+		"blurb": "Hẻm khuya có chó nằm ngủ: đi rón rén (giữ Space) ngang qua. Chó sủa là dân phòng tới. Phở nóng đổ ra là bỏng.",
+		"time": 200, "target": 280, "night": true, "tutorial": false,
+		"items": ["banh_mi", "trung", "che", "pho"], "patience": 60.0, "order_max": 3,
+		"challenges": [{"id": "no_bitten", "text": "Không bị chó đớp lần nào", "kind": "no_bitten"}, {"id": "pho", "text": "Giao 6 tô phở", "kind": "deliver", "item": "pho", "n": 6}, {"id": "no_caught", "text": "Không bị dân phòng bắt", "kind": "no_caught"}],
+		"map": [
+			"##########################",
+			"#SS....p.....####....C...#",
+			"#SS..........####........#",
+			"#..C...g.....####..b...g.#",
+			"#.....###...........###..#",
+			"#.....###...H...C...###..#",
+			"#..a..###...........###..#",
+			"#........................#",
+			"#.H.....C....####.....p..#",
+			"#.......###..####..C.....#",
+			"#..g....###..............#",
+			"#.......###.......H......#",
+			"#..C.........c.......g.C.#",
+			"#....H....###............#",
+			"#.p.......###.....C....L.#",
+			"##########################",
+		],
+		"bikes": [],
+		"patrols": [
+			[Vector2i(2, 7), Vector2i(23, 7), Vector2i(23, 11), Vector2i(2, 11)],
+		],
+	},
 ]
 
 
@@ -148,7 +210,7 @@ static func get_level(id: int) -> Dictionary:
 
 
 static func is_walkable(ch: String) -> bool:
-	return ch in [".", "S", "H", "="]
+	return ch in [".", "S", "H", "=", "g"]
 
 
 ## Tile centre in world space (y = 0 on the ground).
@@ -179,6 +241,7 @@ static func challenges_met(cfg: Dictionary, won: bool, stars: int, stats: Dictio
 			"no_lost": ok = int(stats.get("lost_orders", 0)) == 0
 			"no_hit": ok = int(stats.get("hits", 0)) == 0
 			"no_caught": ok = int(stats.get("caught", 0)) == 0
+			"no_bitten": ok = int(stats.get("bitten", 0)) == 0
 		if ok:
 			met.append(c["id"])
 	return met

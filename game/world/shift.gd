@@ -8,7 +8,10 @@ var money := 0
 var target := 0
 var catches := 0
 var running := false
-var stats := {"orders": 0, "spilled": 0, "lost_orders": 0, "caught": 0, "trays": 0, "hits": 0, "goods_cost": 0, "delivered": {}}
+var stats := {"orders": 0, "spilled": 0, "lost_orders": 0, "caught": 0, "trays": 0, "hits": 0, "bitten": 0, "burns": 0, "goods_cost": 0, "delivered": {}}
+## In-shift events (golden hour, VIP, shower): name -> seconds left. Mirrored on every peer.
+var events := {}
+var _event_plan: Array = []  # host: [time_left at which to start, event id]
 ## Host only: each vendor's share of the stats, for personal profiles. peer id -> counters.
 var pstats := {}
 
@@ -24,6 +27,71 @@ func begin() -> void:
 	if multiplayer.is_server():
 		for c in level.customers:
 			c.next_order_in = level.rng.randf_range(0.5, 4.0) + c.index * 0.8
+		_plan_events()
+
+
+## One event per shift (two in long shifts), between 25% and 75% of the clock. None in the tutorial.
+func _plan_events() -> void:
+	if level.cfg["tutorial"] or Game.cli.has("no-events"):
+		return
+	var ids := Balance.EVENTS.keys()
+	if level.weather == "rain":
+		ids.erase("shower")
+	var n := 2 if time_left >= 180.0 else 1
+	for k in n:
+		var at := time_left * lerpf(0.75, 0.25, (k + level.rng.randf()) / float(n))
+		_event_plan.append([at, ids[level.rng.randi_range(0, ids.size() - 1)]])
+	if Game.cli.has("event"):
+		_event_plan = [[time_left - 3.0, Game.cli["event"]]]
+
+
+func event_active(id: String) -> bool:
+	return float(events.get(id, 0.0)) > 0.0
+
+
+func _step_events(dt: float) -> void:
+	for id in events.keys():
+		events[id] = maxf(0.0, float(events[id]) - dt)
+		if events[id] <= 0.0:
+			events.erase(id)
+			if id == "shower":
+				level.set_shower(false)
+	if not multiplayer.is_server():
+		return
+	for e in _event_plan.duplicate():
+		if time_left <= float(e[0]):
+			_event_plan.erase(e)
+			_start_event(e[1])
+
+
+func _start_event(id: String) -> void:
+	if id == "vip":
+		var free: Array = []
+		for c in level.customers:
+			if not c.has_order():
+				free.append(c)
+		if free.is_empty():
+			free = level.customers.duplicate()
+		var c: Customer = free[level.rng.randi_range(0, free.size() - 1)]
+		var order := _roll_order()
+		var p: float = _patience_for(order) * Balance.VIP_PATIENCE
+		_set_order.rpc(c.index, order, order, p, p, true)
+	_event.rpc(id)
+
+
+@rpc("authority", "call_local", "reliable")
+func _event(id: String) -> void:
+	var e: Dictionary = Balance.EVENTS[id]
+	if float(e["time"]) > 0.0:
+		events[id] = float(e["time"])
+	match id:
+		"golden": Audio.play("golden", 0.0)
+		"vip": Audio.play("coins", 0.0)
+		"shower":
+			Audio.play("thunder", 0.0)
+			level.set_shower(true)
+	if level.hud:
+		level.hud.event_banner(e["name"], e["desc"])
 
 
 func is_running() -> bool:
@@ -38,6 +106,7 @@ func _physics_process(dt: float) -> void:
 	if whole != _last_tick and whole <= 10 and whole > 0:
 		Audio.play("tick", 0.0, -2.0)
 	_last_tick = whole
+	_step_events(dt)
 	if not multiplayer.is_server():
 		return
 	_update_orders(dt)
@@ -69,8 +138,20 @@ func _update_orders(dt: float) -> void:
 			c.next_order_in -= dt
 			if c.next_order_in <= 0.0 and _active_orders() < cap:
 				var order := _roll_order()
-				var p: float = float(level.cfg["patience"]) * level.perks.patience_mult
-				_set_order.rpc(c.index, order, order, p, p)
+				var p := _patience_for(order)
+				_set_order.rpc(c.index, order, order, p, p, false)
+
+
+## Seconds a customer waits for this order: level patience, upgrades, heat, melting ice.
+func _patience_for(order: Dictionary) -> float:
+	var p: float = float(level.cfg["patience"]) * level.perks.patience_mult
+	if level.weather == "hot":
+		p *= Balance.HOT_PATIENCE
+	for id in order:
+		if Balance.ITEMS[id].get("melts", false):
+			p *= Balance.MELT_PATIENCE
+			break
+	return p
 
 
 func _roll_order() -> Dictionary:
@@ -116,7 +197,8 @@ func _req_deliver(customer_index: int) -> void:
 		return
 	level.broadcast_inventory(p)
 	if remaining.is_empty():
-		var pay := int(round(Balance.order_pay(c.original, c.patience_left / c.patience_total) * float(level.cfg.get("price_mult", 1.0))))
+		var mult := float(level.cfg.get("price_mult", 1.0)) * Balance.pay_mult(c.original, level.weather, event_active("golden"), c.vip)
+		var pay := int(round(Balance.order_pay(c.original, c.patience_left / c.patience_total) * mult))
 		money += pay
 		stats["orders"] += 1
 		credit(sid, "orders")
@@ -127,7 +209,7 @@ func _req_deliver(customer_index: int) -> void:
 		_sync_state.rpc(time_left, money, catches, target)
 		_delivered_note.rpc_id(sid)
 	else:
-		_set_order.rpc(c.index, remaining, c.original, c.patience_left, c.patience_total)
+		_set_order.rpc(c.index, remaining, c.original, c.patience_left, c.patience_total, c.vip)
 		level.fx_all("pickup", c.global_position + Vector3(0, 2.0, 0), "Còn thiếu...", Palette.CREAM, sid)
 
 
@@ -139,7 +221,7 @@ func _delivered_note() -> void:
 
 func player_stats(peer: int) -> Dictionary:
 	if not pstats.has(peer):
-		pstats[peer] = {"orders": 0, "spilled": 0, "hits": 0, "caught": 0, "trays": 0, "earned": 0, "delivered": {}}
+		pstats[peer] = {"orders": 0, "spilled": 0, "hits": 0, "caught": 0, "trays": 0, "bitten": 0, "earned": 0, "delivered": {}}
 	return pstats[peer]
 
 
@@ -162,9 +244,10 @@ func register_catch() -> void:
 
 
 @rpc("authority", "call_local", "reliable")
-func _set_order(idx: int, remaining: Dictionary, orig: Dictionary, left: float, total: float) -> void:
+func _set_order(idx: int, remaining: Dictionary, orig: Dictionary, left: float, total: float, vip: bool) -> void:
 	var c: Customer = level.customers[idx]
 	var was_empty := not c.has_order()
+	c.vip = vip
 	c.set_order(remaining, orig, left, total)
 	if was_empty:
 		Audio.play("order", 0.08, -6.0)

@@ -73,7 +73,8 @@ func _refresh() -> void:
 	for c in _chip_box.get_children():
 		c.queue_free()
 	_chip_box.add_child(Widgets.world_row(" · Tối" if hub.is_evening() else " · Sáng"))
-	_hint.text = "Hôm nay: về chõng tre ngủ" if hub.is_evening() else "Hôm nay: ra cổng xóm để đi bán"
+	var wname: String = Balance.WEATHER[String(hub.view.get("weather", "sun"))]["name"]
+	_hint.text = ("Tối nay: về chõng tre ngủ · mai %s" % Balance.WEATHER[String(hub.view.get("tomorrow", "sun"))]["name"].to_lower()) if hub.is_evening() else ("%s · ra cổng xóm để đi bán" % wname)
 
 
 ## "Ngày 7 · Chủ Nhật" card that fades out, Stardew style.

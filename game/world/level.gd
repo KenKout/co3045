@@ -20,6 +20,9 @@ var nav := GridNav.new()
 var peer_ids: Array = []
 ## Upgrade effects for this shift, derived from the host's upgrade tiers.
 var perks := Perks.new()
+## Today's weather from the host's calendar ("sun", "hot", "rain"); see Balance.WEATHER.
+var weather := "sun"
+var _rain: GPUParticles3D
 
 var players := {}  # peer id -> Player
 var stalls: Array[Stall] = []
@@ -34,7 +37,8 @@ var tutorial: RefCounted = null
 var entities: Node3D
 
 
-func setup(id: int, rng_seed: int, ids: Array, upgrade_tiers: Dictionary = {}) -> void:
+func setup(id: int, rng_seed: int, ids: Array, upgrade_tiers: Dictionary = {}, day_weather := "sun") -> void:
+	weather = day_weather if Balance.WEATHER.has(day_weather) else "sun"
 	level_id = id
 	cfg = Levels.get_level(id)
 	rng.seed = rng_seed
@@ -85,14 +89,69 @@ func _ready() -> void:
 		b.level = self
 		add_child(b)
 		local_player().bot = b
-	Audio.music("music_night" if cfg["night"] else "music_day")
+	if weather == "rain":
+		_start_rain()
+		Audio.music("music_rain")
+		Audio.ambience("amb_rain")
+	else:
+		Audio.music("music_night" if cfg["night"] else "music_day")
+		Audio.ambience("")
 	shift.begin()
+
+
+## Rain gusts blow on rain days and during a shower event.
+func gusty() -> bool:
+	return weather == "rain" or shift.event_active("shower")
+
+
+## Rain streaks that follow the camera.
+func _start_rain() -> void:
+	if _rain:
+		_rain.emitting = true
+		return
+	_rain = GPUParticles3D.new()
+	_rain.amount = 900 if RenderingServer.get_current_rendering_method() != "gl_compatibility" else 400
+	_rain.lifetime = 0.9
+	_rain.visibility_aabb = AABB(Vector3(-20, -14, -20), Vector3(40, 28, 40))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(16, 0.5, 14)
+	pm.direction = Vector3(0.15, -1, 0.05)
+	pm.spread = 3.0
+	pm.initial_velocity_min = 16.0
+	pm.initial_velocity_max = 20.0
+	pm.gravity = Vector3(0, -6, 0)
+	_rain.process_material = pm
+	var streak := QuadMesh.new()
+	streak.size = Vector2(0.025, 0.55)
+	var sm := StandardMaterial3D.new()
+	sm.albedo_color = Color(0.8, 0.88, 1.0, 0.45)
+	sm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sm.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	streak.material = sm
+	_rain.draw_pass_1 = streak
+	add_child(_rain)
+
+
+func set_shower(on: bool) -> void:
+	if weather == "rain":
+		return
+	if on:
+		_start_rain()
+		Audio.ambience("amb_rain", -9.0)
+	else:
+		if _rain:
+			_rain.emitting = false
+		Audio.ambience("")
 
 
 ## Lighting differs per renderer: Forward+ (desktop default) gets SSAO, glow and physically
 ## brighter lights; the OpenGL fallback / Web build keeps the values tuned for it.
 func _build_environment() -> void:
 	var night: bool = cfg["night"]
+	var rain := weather == "rain"
+	var hot := weather == "hot"
 	var forward := RenderingServer.get_current_rendering_method() != "gl_compatibility"
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -126,6 +185,24 @@ func _build_environment() -> void:
 		env.ambient_light_energy = 0.2 if night else 0.12
 		sun.light_energy = 0.18 if night else 0.4
 		env.tonemap_exposure = 0.95
+	if rain:
+		# overcast: grey sky, soft weak sun, desaturated
+		env.background_color = Color("39404d") if night else Color("9aa3ad")
+		env.ambient_light_color = Color("8090a8")
+		sun.light_color = Color("c8d0dc")
+		sun.light_energy *= 0.55
+		sun.shadow_blur = 3.0
+		if forward:
+			env.adjustment_saturation = 0.85
+			env.fog_enabled = true
+			env.fog_light_color = Color("9aa3ad")
+			env.fog_density = 0.008
+	elif hot and not night:
+		env.background_color = Color("ffd59a")
+		sun.light_color = Color("fff0c8")
+		sun.light_energy *= 1.15
+		if forward:
+			env.adjustment_saturation = 1.2
 	if Game.cli.has("amb"):
 		env.ambient_light_energy = float(Game.cli["amb"])
 	if Game.cli.has("sun"):
@@ -137,7 +214,7 @@ func _build_environment() -> void:
 
 
 func _spawn_fixtures() -> void:
-	var stall_items := {"a": "banh_mi", "b": "trung", "c": "che"}
+	var stall_items := Balance.STALL_CHARS
 	for y in map.size():
 		for x in map[y].length():
 			var ch: String = map[y][x]
@@ -210,6 +287,11 @@ func accepting_input() -> bool:
 
 func is_carrying_goods(p: Player) -> bool:
 	return p.carrier.total_items() > 0 or hazards.tray_holds(p.peer_id)
+
+
+func _process(_dt: float) -> void:
+	if _rain and is_instance_valid(camera):
+		_rain.global_position = camera.global_position + Vector3(0, 2.0, -10.0)
 
 
 func _physics_process(_dt: float) -> void:
@@ -328,6 +410,8 @@ func _report_spill(basket: int, item_id: String, pos: Vector3, dir: Vector2) -> 
 		p.carrier.baskets[basket].remove_at(idx)
 	shift.stats["spilled"] += 1
 	shift.credit(sid, "spilled")
+	if Balance.ITEMS[item_id].get("hot", false):
+		shift.stats["burns"] += 1
 	broadcast_inventory(p)
 	_spill_fx.rpc(item_id, pos, dir, sid)
 
@@ -349,6 +433,12 @@ func _set_inventory(peer: int, front: Array, back: Array) -> void:
 
 @rpc("authority", "call_local", "reliable")
 func _spill_fx(item_id: String, pos: Vector3, dir: Vector2, peer: int) -> void:
+	if Balance.ITEMS[item_id].get("hot", false):
+		Audio.play("sizzle", 0.05)
+		Fx.float_text(entities, "Bỏng!", pos + Vector3(0, 1.8, 0), Color("ff6b5b"), 54)
+		var burnt: Player = players.get(peer)
+		if burnt and burnt == local_player():
+			burnt.stunned = maxf(burnt.stunned, Balance.BURN_STUN)
 	var launch := Vector3(dir.x, 0, dir.y) * 3.2 + Vector3(randf_range(-0.6, 0.6), 3.0, randf_range(-0.6, 0.6))
 	Debris.spawn(entities, item_id, pos, launch)
 	Audio.play("spill")

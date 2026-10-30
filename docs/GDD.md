@@ -1,6 +1,6 @@
 # GÁNH! — Game Design Document
 
-Phiên bản 1.2 · CO3045 Lập trình Game · Engine: Godot 4.7
+Phiên bản 1.3 · CO3045 Lập trình Game · Engine: Godot 4.7
 
 > Tài liệu này là mốc nghiệm thu cho Assignment 02. Mọi con số trong bảng cân bằng đều lấy từ `game/core/balance.gd` và `game/core/levels.gd`; nếu hai nơi lệch nhau thì code là nguồn đúng và lệch đó phải được ghi vào [CHANGELOG.md](CHANGELOG.md).
 
@@ -140,6 +140,9 @@ Di chuyển: vận tốc tiến tới vận tốc mong muốn với gia tốc gi
 | Trứng vịt lộn | 20 | 6 | 0,5 | 37° |
 | Chè ba màu | 25 | 7 | 0,6 | 31° |
 | Mâm cỗ (2 người) | 120 | 35 (tính khi giao hoặc đổ) | 4,0 | 31° (độ nghiêng mâm) |
+| Dừa tươi | 30 | 9 | 1,5 | 50° |
+| Phở (nóng) | 35 | 10 | 0,9 | 33° |
+| Nước mía (tan đá) | 18 | 4 | 0,5 | 39° |
 
 **Phạt lệch cân:** `ngưỡng_thúng = min(góc đổ các món) − 5° × |m_trước − m_sau|`. Hàng tự vào thúng nhẹ hơn, nhưng sau khi giao một phần thì đòn gánh có thể lệch. HUD hiện "Lệch trước 0,3 kg".
 
@@ -297,7 +300,37 @@ Tem thử thách hiện trên thẻ chọn khu, trong menu tạm dừng và màn
 
 - *Nhân vật:* chọn 1 trong 11 nhân vật Kenney và 5 màu nón, xem trước 3D; tên. Ngoại hình gửi qua roster nên bạn bè thấy ngay, kể cả khi đổi trong xóm.
 - *Thống kê:* ca đã bán/thắng, đơn, số món mỗi loại, mâm cỗ, doanh thu mình giao, hàng đổ và tỉ lệ đổ, bị xe quẹt, bị bắt, quãng đường, thời gian chạy, thời gian chơi; mỗi khu: sao, doanh thu cao nhất, số ca. Host đếm phần của từng người trong ca (`Shift.pstats`), quãng đường do máy của người đó đo.
-- *Huy hiệu:* 13 huy hiệu có thanh tiến độ, ví dụ Mở hàng (đơn đầu tiên), Trăm ổ bánh mì, Tay vững (3 ca thắng không đổ), Chân cứng đá mềm (5 km), Ba sao Sài Gòn. Danh hiệu theo số huy hiệu: Người bán mới (0), quen mặt (3), Gánh hàng có tiếng (6), Huyền thoại vỉa hè (10).
+- *Huy hiệu:* 16 huy hiệu có thanh tiến độ, ví dụ Mở hàng (đơn đầu tiên), Trăm ổ bánh mì, Tay vững (3 ca thắng không đổ), Chân cứng đá mềm (5 km), Ba sao Sài Gòn. Danh hiệu theo số huy hiệu: Người bán mới (0), quen mặt (3), Gánh hàng có tiếng (6), Huyền thoại vỉa hè (10).
+
+### 3.9 Món mới, thời tiết, sự kiện, chó hẻm, đèn giao thông
+
+Thêm ở giai đoạn 3. Mỗi thứ dùng lại một luật đã có theo cách khác, không thêm nút bấm mới.
+
+**Món mới** (bảng 3.2):
+
+- *Dừa tươi* khó đổ (50°) nhưng nặng 1,5 kg. Một trái dừa với một ổ bánh mì làm lệch 1,2 kg, hạ ngưỡng thúng kia 6° (luật lệch cân mục 3.2). Người chơi phải tự xếp hàng cho cân.
+- *Phở* nóng: làm đổ thì bị bỏng, choáng 0,8 s, tiếng xèo. Chỉ có ở Hẻm Sâu.
+- *Nước mía* tan đá: đơn có nước mía chỉ chờ 70% thời gian bình thường.
+
+**Thời tiết** (`Balance.weather_for(ngày, seed thế giới)`): mỗi ngày một kiểu, tính được trước từ ngày và seed, nên bảng tin báo được thời tiết ngày mai và mọi máy cùng kết quả. Ngày 1–2 luôn nắng.
+
+| Thời tiết | Tỉ lệ | Hiệu lực |
+|---|---|---|
+| Nắng đẹp | 58% | bình thường |
+| Nắng gắt | 17% | kiên nhẫn ×0,85; đơn có chè hoặc nước mía trả ×1,25 |
+| Mưa chiều | 25% | gió giật mỗi 4–10 s đẩy thúng 1,1 m/s; mọi đơn trả ×1,2; trời xám, mưa, nhạc mưa |
+
+**Sự kiện trong ca** (host lên lịch 1–2 sự kiện trong khoảng 25–75% thời gian ca; không có ở Hẻm Nhà):
+
+| Sự kiện | Hiệu lực |
+|---|---|
+| Giờ vàng | 20 s, mọi đơn trả ×1,5 |
+| Khách sộp | một khách đặt đơn trả ×2, chỉ chờ 60% thời gian |
+| Mưa rào | 18 s gió giật như ngày mưa |
+
+**Chó hẻm** (`world/dog.gd`, ô `g`): nằm ngủ ở góc. Người đang gánh hàng đi trong 4,5 m với tốc độ trên 2,2 m/s thì chó dậy, sủa sau 0,45 s, rồi đuổi 4 s với tốc độ 4,9 m/s (nhanh hơn đi bộ, chậm hơn chạy) và không xa nhà quá 9 m. Đớp trúng (≤ 0,9 m) thì đẩy người 2,4 m/s, choáng 0,4 s, tha mất một ổ bánh mì nếu có, rồi chó về ngủ và nghỉ 5 s. Giữ Space (1,8 m/s) là đi rón rén qua được. **Tiếng sủa gọi dân phòng:** dân phòng đang tuần tra trong 14 m sẽ chuyển sang trạng thái tìm kiếm và đi tới chỗ chó.
+
+**Đèn giao thông** (Ngã Tư): xanh 7 s, đỏ 5 s. Khi đỏ, xe dừng trước vạch sang đường 3,2 m (trừ xe đã quá gần không phanh kịp). Xe ở đây đông hơn và nhanh hơn Phố Cổ, nên băng qua lúc đèn xanh rất nguy hiểm.
 
 ---
 
@@ -307,9 +340,9 @@ Tem thử thách hiện trên thẻ chọn khu, trong menu tạm dừng và màn
 
 | Loại | Nội dung MVP |
 |---|---|
-| Màn | 4: Hẻm Nhà (hướng dẫn), Chợ Sáng, Phố Cổ, Chợ Đêm |
-| Hàng | Bánh mì, trứng vịt lộn, chè ba màu, mâm cỗ |
-| Chướng ngại / kẻ địch | Xe máy (8 chiếc ở Phố Cổ), dân phòng (2 người ở Chợ Đêm) |
+| Màn | 6: Hẻm Nhà (hướng dẫn), Chợ Sáng, Phố Cổ, Chợ Đêm, Ngã Tư, Hẻm Sâu |
+| Hàng | Bánh mì, trứng vịt lộn, chè ba màu, mâm cỗ, dừa tươi, phở, nước mía |
+| Chướng ngại / kẻ địch | Xe máy (8 ở Phố Cổ, 12 ở Ngã Tư), đèn giao thông, dân phòng (2 ở Chợ Đêm, 1 ở Hẻm Sâu), chó hẻm (4 ở Hẻm Sâu), gió giật ngày mưa |
 | Vật thể tương tác | Sạp hàng (3 loại), khách (3–7 mỗi màn), bàn mâm cỗ, bàn tiệc cưới, mái hiên |
 | Trang trí | Nhà phố, cây, cột đèn lồng, thùng nước trên mái |
 
@@ -321,6 +354,8 @@ Tem thử thách hiện trên thẻ chọn khu, trong menu tạm dừng và màn
 | 1. Chợ Sáng | 2:30 | 150k | 50 s | + trứng | Đồng hồ thật sự gấp; món dễ vỡ hơn; nhiều khách |
 | 2. Phố Cổ | 3:00 | 200k | 55 s | + chè | Hai con đường có xe máy chia đôi bản đồ |
 | 3. Chợ Đêm | 3:20 | 260k | 55 s | cả ba | Dân phòng, mái hiên, mâm cỗ hai người, ánh sáng đêm |
+| 4. Ngã Tư | 3:00 | 330k | 55 s | bánh mì, trứng, dừa, nước mía | Đèn giao thông; xe đông và nhanh; dừa làm lệch cân |
+| 5. Hẻm Sâu | 3:20 | 280k | 60 s | bánh mì, trứng, chè, phở | Chó hẻm, tiếng sủa gọi dân phòng, phở nóng |
 
 **Hướng dẫn Hẻm Nhà** hoàn thành từng bước khi người chơi *làm* được hành động:
 
@@ -337,6 +372,7 @@ Mỗi ký tự là một ô 2 × 2 m. Bản đồ là dữ liệu (`core/levels.
 | `C` | Khách | `a` `b` `c` | Sạp bánh mì / trứng / chè |
 | `H` | Mái hiên (chỗ núp) | `T` `L` | Cây / cột đèn lồng |
 | `m` | Bàn mâm cỗ | `W` | Bàn tiệc cưới |
+| `d` `p` `n` | Sạp dừa / phở / nước mía | `g` | Chó hẻm nằm ngủ (đi qua được) |
 
 **Hẻm Nhà** (16 × 10): một sạp, hai khách, một khối nhà ở giữa để tập rẽ.
 
@@ -432,6 +468,48 @@ Mỗi ký tự là một ô 2 × 2 m. Bản đồ là dữ liệu (`core/levels.
 ######################
 ```
 
+**Ngã Tư** (24 × 16): cùng khung với Phố Cổ, hai vạch sang đường ở x = 10 m và 30 m, đèn ở hai lề.
+
+```
+########################
+#SS....d.....n.......C.#
+#SS..T.......C....b....#
+#..C.....a.........T...#
+#......................#
+========================
+========================
+#...C.....n......C.....#
+#..T....C.....d....a...#
+#......................#
+========================
+========================
+#......................#
+#.C...b......n....C..C.#
+#.........T.......L....#
+########################
+```
+
+**Hẻm Sâu** (26 × 16, ban đêm): bốn chó ở các góc hẻm, một dân phòng đi vòng (2,7)→(23,7)→(23,11)→(2,11), bốn mái hiên, ba sạp phở.
+
+```
+##########################
+#SS....p.....####....C...#
+#SS..........####........#
+#..C...g.....####..b...g.#
+#.....###...........###..#
+#.....###...H...C...###..#
+#..a..###...........###..#
+#........................#
+#.H.....C....####.....p..#
+#.......###..####..C.....#
+#..g....###..............#
+#.......###.......H......#
+#..C.........c.......g.C.#
+#....H....###............#
+#.p.......###.....C....L.#
+##########################
+```
+
 ### 4.4 Ảnh trong game
 
 | Hẻm Nhà (hướng dẫn) | Chợ Sáng |
@@ -439,6 +517,10 @@ Mỗi ký tự là một ô 2 × 2 m. Bản đồ là dữ liệu (`core/levels.
 | ![Hẻm Nhà](images/tutorial.png) | ![Chợ Sáng](images/cho-sang.png) |
 | **Phố Cổ** | **Chợ Đêm** |
 | ![Phố Cổ](images/pho-co.png) | ![Chợ Đêm](images/cho-dem.png) |
+| **Ngã Tư** | **Hẻm Sâu** |
+| ![Ngã Tư](images/nga-tu.png) | ![Hẻm Sâu](images/hem-sau.png) |
+| **Phố Cổ ngày mưa** | |
+| ![Mưa](images/rain.png) | |
 | **Xóm trọ buổi sáng** | **Xóm trọ chiều tối** |
 | ![Xóm trọ](images/hub.png) | ![Xóm trọ tối](images/hub-evening.png) |
 
@@ -559,14 +641,16 @@ Người chơi có thể tắt rung màn hình trong Cài đặt.
 
 ### 6.5 Âm thanh
 
-Toàn bộ âm thanh được tổng hợp bằng script (`game/tools/gen_audio.py`), nên không có sample bên ngoài.
+Âm thanh và nhạc là bản thu thật, giấy phép CC0 (Kenney, OpenGameArt, Wikimedia Commons), tải và chuẩn hoá âm lượng bằng `game/tools/fetch_audio.py`. Danh sách tác giả ở [CREDITS.md](../CREDITS.md).
 
-| Loại | Tệp | Mô tả |
+| Loại | Tệp | Nguồn |
 |---|---|---|
-| Nhạc | `music_menu` | 92 BPM, ngũ cung Đô, đàn gảy (Karplus-Strong) và mõ |
-| Nhạc | `music_day` | 104 BPM, ngũ cung Đô, có shaker |
-| Nhạc | `music_night` | 84 BPM, ngũ cung La thứ, chậm và thưa |
-| SFX | `ui_click`, `pickup`, `deliver`, `spill`, `honk`, `whistle`, `caught`, `bonk`, `tick`, `order`, `tray_drop`, `hide`, `win`, `lose` | Xem bảng 6.4 |
+| Nhạc | `music_menu`, `music_day`, `music_rain`, `music_night` | "Good morning, Saturday" (Haruta), "School day" bản nắng và mưa (Kiluaboy), "Asianoriental1" (Tozan) |
+| Nền | `amb_rain` | tiếng mưa thật, chạy lặp khi trời mưa |
+| SFX | `ui_click`, `pickup`, `tick`, `caught`, `signal`, `hide` | Kenney Interface Sounds, RPG Audio |
+| SFX | `spill`, `bonk`, `tray_drop` | Kenney Impact Sounds |
+| SFX | `honk`, `whistle`, `sizzle` | còi ô tô, còi trọng tài, tiếng chiên dầu thu thật (Wikimedia Commons) |
+| SFX | `bark`, `thunder`, `deliver`, `order`, `coins`, `win`, `lose`, `golden` | chó sủa, sấm, tiếng mua hàng, chuông, xu, jingle Kenney |
 
 Ba bus âm thanh (Master, Music, SFX) chỉnh riêng trong Cài đặt.
 
@@ -678,7 +762,9 @@ Chi tiết ở [CREDITS.md](../CREDITS.md).
 | M10 | Bản build Windows và Linux, README, credits | Xong |
 | M11 | (sau A02) Ví, lịch ngày, tiền vốn hàng, 6 nâng cấp, 12 thử thách phụ (mục 3.7) | Xong |
 | M12 | (sau A02) Xóm trọ đi lại tự do, chơi được qua LAN; vòng lặp ngày sáng/tối, một ca mỗi ngày (mục 3.8) | Xong |
-| M13 | (sau A02) Hồ sơ cá nhân: nhân vật và nón, thống kê cả đời, 13 huy hiệu, danh hiệu (mục 3.8) | Xong |
+| M13 | (sau A02) Hồ sơ cá nhân: nhân vật và nón, thống kê cả đời, 16 huy hiệu, danh hiệu (mục 3.8) | Xong |
+| M14 | (sau A02) Dừa, phở, nước mía; thời tiết theo lịch; giờ vàng, khách sộp, mưa rào; chó hẻm gọi dân phòng; đèn giao thông; màn Ngã Tư và Hẻm Sâu (mục 3.9) | Xong |
+| M15 | (sau A02) Thay âm thanh tổng hợp bằng bản thu CC0 | Xong |
 
 **Ngoài MVP (stretch, không cam kết):** thêm món (phở: đổ thì bỏng); kết nối qua Internet (relay); chơi mạng trên Web (WebRTC); bảng xếp hạng; giọng rao thu âm thật.
 

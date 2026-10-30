@@ -42,8 +42,16 @@ func decide(p: Player) -> Dictionary:
 	var fragile := p.carrier.max_ratio() > 0.55
 	var sharp := p.planar_velocity().length() > 0.5 and p.planar_velocity().normalized().dot(dir) < 0.5
 	var arriving: bool = level._dist2d(p.global_position, goal) < 3.5
-	var brace: bool = p.carrier.total_items() > 0 and (fragile or sharp or arriving)
+	var brace: bool = p.carrier.total_items() > 0 and (fragile or sharp or arriving or _near_sleeping_dog(p))
 	return {"dir": dir, "run": Game.cli.get("bot") == "run" and not brace, "brace": brace}
+
+
+## Careful vendors tiptoe past sleeping dogs.
+func _near_sleeping_dog(p: Player) -> bool:
+	for d in level.hazards.dogs:
+		if d.state == Dog.DogState.SLEEP and level._dist2d(p.global_position, d.global_position) < Balance.DOG_WAKE_RADIUS + 1.5:
+			return true
+	return false
 
 
 func _wants(p: Player, it: Dictionary) -> bool:

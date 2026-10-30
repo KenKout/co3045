@@ -149,7 +149,9 @@ func world_view() -> Dictionary:
 	if Net.online and not Net.is_host():
 		return remote_world
 	var w := Save.world()
-	return {"day": int(w["day"]), "phase": Save.phase(), "wallet": int(w["wallet"]), "upgrades": w["upgrades"].duplicate(),
+	var day := int(w["day"])
+	var wseed := int(w.get("seed", 0))
+	return {"day": day, "phase": Save.phase(), "weather": Balance.weather_for(day, wseed), "tomorrow": Balance.weather_for(day + 1, wseed), "wallet": int(w["wallet"]), "upgrades": w["upgrades"].duplicate(),
 		"challenges": w["challenges"].duplicate(true), "stars": Save.data["stars"].duplicate()}
 
 
@@ -255,7 +257,8 @@ func _free_hub() -> void:
 func host_start_level(level_id: int) -> void:
 	if not Net.is_host():
 		return
-	_begin_level.rpc(level_id, randi(), _shift_upgrades())
+	var weather := String(cli.get("weather", world_view().get("weather", "sun")))
+	_begin_level.rpc(level_id, randi(), _shift_upgrades(), weather)
 
 
 ## Upgrade tiers the room plays with: the host's world (or all maxed with --max-upgrades).
@@ -269,7 +272,7 @@ func _shift_upgrades() -> Dictionary:
 
 
 @rpc("authority", "call_local", "reliable")
-func _begin_level(level_id: int, rng_seed: int, upgrade_tiers: Dictionary) -> void:
+func _begin_level(level_id: int, rng_seed: int, upgrade_tiers: Dictionary, weather: String) -> void:
 	_free_level()
 	_free_hub()
 	_free_diorama()
@@ -279,11 +282,11 @@ func _begin_level(level_id: int, rng_seed: int, upgrade_tiers: Dictionary) -> vo
 	main.clear_screen()
 	level = LevelScript.new()
 	level.name = "Level"
-	level.setup(level_id, rng_seed, Net.sorted_ids(), upgrade_tiers)
+	level.setup(level_id, rng_seed, Net.sorted_ids(), upgrade_tiers, weather)
 	main.world.add_child(level)
 	level.finished.connect(_on_level_finished)
 	if not cli.is_empty():
-		print("[auto] shift started level=%d players=%d upgrades=%s" % [level_id, Net.player_count(), JSON.stringify(upgrade_tiers)])
+		print("[auto] shift started level=%d players=%d weather=%s upgrades=%s" % [level_id, Net.player_count(), weather, JSON.stringify(upgrade_tiers)])
 	main.fade_in()
 
 

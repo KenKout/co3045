@@ -9,11 +9,12 @@ Quy định môn học yêu cầu khai báo mọi việc dùng công cụ AI, k�
 | Impeccable (skill cho agent) | Tiêu chí kiểm tra UI (tương phản, focus, không dùng emoji làm icon) | Áp dụng khi làm `ui/` |
 | Kiro (agent lập trình) | Giai đoạn 1 mở rộng sau A02: thiết kế và code ví, tiền vốn, lịch ngày, nâng cấp (`core/perks.gd`, `ui/shop.gd`), thử thách phụ; test; cập nhật GDD 3.7 và CHANGELOG | Commit `feat: progression` (2026-10-30) |
 | Kiro (agent lập trình) | Giai đoạn 2: Xóm trọ (`world/hub.gd`, `hub_fixture.gd`, `ui/hub_hud.gd`, `hub_menu.gd`, `board.gd`), vòng lặp ngày, hồ sơ cá nhân (`core/profile.gd`, `ui/profile_screen.gd`), thống kê theo người chơi, test `hub_test`, cập nhật GDD 3.8 và CHANGELOG | Commit `feat: hub` (2026-10-30) |
+| Kiro (agent lập trình) | Giai đoạn 3: tìm và kiểm tra giấy phép âm thanh CC0, script `tools/fetch_audio.py`; code món mới, thời tiết, sự kiện, chó hẻm, đèn giao thông, 2 màn mới; test `hazard_test` | Commit `feat: phase 3` (2026-10-30) |
 
 ## Asset do AI tạo
 
 - Không có hình ảnh, âm thanh hay mô hình nào được tạo bằng mô hình sinh ảnh/âm thanh.
-- Âm thanh được tạo bằng thuật toán trong `game/tools/gen_audio.py`. Script này do AI viết.
+- Âm thanh là bản thu CC0 của tác giả khác (CREDITS.md). AI tìm, kiểm tra giấy phép và viết script tải, cắt, chuẩn hoá âm lượng. Bản đầu dùng âm tổng hợp bằng thuật toán; đã thay hết từ giai đoạn 3.
 - Mô hình 3D chính lấy từ Kenney (CC0) và Poly Pizza (CC BY 3.0), xem CREDITS.md. AI chọn, tải và ghép các asset này; phần dựng thêm (nón lá, đòn gánh, quầy chợ, mái bạt) là code do AI viết.
 
 ## Trách nhiệm của nhóm

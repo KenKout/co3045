@@ -24,6 +24,11 @@ var _hidden_chip: PanelContainer
 var _tray_chip: PanelContainer
 var _tray_label: Label
 var _danger := 0.0
+var _event_chip: PanelContainer
+var _event_label: Label
+var _banner: PanelContainer
+var _banner_title: Label
+var _banner_desc: Label
 var _order_sig := ""
 
 const VIGNETTE_SHADER := """
@@ -75,6 +80,9 @@ func _ready() -> void:
 	row.add_child(lv)
 	_money = Palette.label("", 20, Palette.INK, true)
 	v.add_child(_money)
+	if level.weather != "sun":
+		var w: Dictionary = Balance.WEATHER[level.weather]
+		v.add_child(Palette.label(w["name"], 16, Color("3d5a80") if level.weather == "rain" else Palette.TERRACOTTA_DARK, true))
 	_money_bar = Widgets.MoneyBar.new()
 	v.add_child(_money_bar)
 
@@ -160,6 +168,37 @@ func _ready() -> void:
 	_toast.modulate.a = 0.0
 	root.add_child(_toast)
 
+	# ---- events: a big banner when one starts, then a small countdown chip
+	_banner = PanelContainer.new()
+	var bs := Palette.box(Palette.TURMERIC, Palette.INK, 20, 4)
+	bs.content_margin_left = 40
+	bs.content_margin_right = 40
+	_banner.add_theme_stylebox_override("panel", bs)
+	var bvb := VBoxContainer.new()
+	bvb.add_theme_constant_override("separation", -4)
+	_banner_title = Palette.heading("", 48, Palette.INK)
+	_banner_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bvb.add_child(_banner_title)
+	_banner_desc = Palette.label("", 20, Palette.INK, true)
+	_banner_desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bvb.add_child(_banner_desc)
+	_banner.add_child(bvb)
+	_banner.set_anchors_preset(Control.PRESET_CENTER)
+	_banner.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_banner.grow_vertical = Control.GROW_DIRECTION_BOTH
+	_banner.position.y = -120
+	_banner.visible = false
+	root.add_child(_banner)
+	_event_chip = PanelContainer.new()
+	_event_chip.add_theme_stylebox_override("panel", Palette.box(Color("ffd166"), Palette.INK, 14, 2))
+	_event_label = Palette.label("", 18, Palette.INK, true)
+	_event_chip.add_child(_event_label)
+	_event_chip.set_anchors_preset(Control.PRESET_CENTER_TOP)
+	_event_chip.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_event_chip.position.y = 20
+	_event_chip.visible = false
+	root.add_child(_event_chip)
+
 	var keys := PanelContainer.new()
 	var ks := Palette.box(Color(Palette.INK, 0.72), Palette.INK, 12, 0, false)
 	ks.content_margin_top = 4
@@ -205,6 +244,20 @@ func toast(text: String, color: Color = Palette.INK) -> void:
 	tw.tween_property(_toast, "modulate:a", 0.0, 0.5)
 
 
+func event_banner(title: String, desc: String) -> void:
+	_banner_title.text = title
+	_banner_desc.text = desc
+	_banner.visible = true
+	_banner.modulate.a = 1.0
+	_banner.pivot_offset = _banner.size / 2.0
+	_banner.scale = Vector2.ONE * 0.6
+	var tw := create_tween()
+	tw.tween_property(_banner, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.8)
+	tw.tween_property(_banner, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func(): _banner.visible = false)
+
+
 func flash_danger() -> void:
 	_danger = 1.0
 
@@ -240,6 +293,11 @@ func _process(dt: float) -> void:
 			_tray_label.text = "Mâm cỗ nghiêng %d° / %d°" % [int(tray.tilt_deg), int(Balance.ITEMS["mam"]["spill_deg"])]
 	(_vignette.material as ShaderMaterial).set_shader_parameter("strength", _danger)
 
+	var chips := []
+	for id in shift.events:
+		chips.append("%s %ds" % [Balance.EVENTS[id]["name"], int(ceil(float(shift.events[id])))])
+	_event_chip.visible = not chips.is_empty() and not (level.tutorial and _coach.visible)
+	_event_label.text = "  ·  ".join(chips)
 	_refresh_orders()
 	if level.tutorial:
 		level.tutorial.update(dt)
