@@ -59,6 +59,7 @@ Thử trên một máy: chạy hai cửa sổ game, một cửa sổ mở phòng
 | [docs/PLAYTEST.md](docs/PLAYTEST.md) | Kết quả kiểm thử tự động và biểu mẫu playtest người thật |
 | [CREDITS.md](CREDITS.md) | Credits và giấy phép |
 | [AI_USAGE.md](AI_USAGE.md) | Khai báo dùng công cụ AI |
+| [AGENTS.md](AGENTS.md) | Hướng dẫn làm việc với code: lệnh, kiến trúc, quy ước, lỗi hay gặp |
 
 ## Cấu trúc mã nguồn
 
