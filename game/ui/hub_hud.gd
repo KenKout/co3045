@@ -74,6 +74,8 @@ func _refresh() -> void:
 		c.queue_free()
 	_chip_box.add_child(Widgets.world_row(" · Tối" if hub.is_evening() else " · Sáng"))
 	var wname: String = Balance.WEATHER[String(hub.view.get("weather", "sun"))]["name"]
+	if String(hub.view.get("festival", "")) != "":
+		wname = Balance.FESTIVALS[String(hub.view["festival"])]["name"] + " · " + wname
 	_hint.text = ("Tối nay: về chõng tre ngủ · mai %s" % Balance.WEATHER[String(hub.view.get("tomorrow", "sun"))]["name"].to_lower()) if hub.is_evening() else ("%s · ra cổng xóm để đi bán" % wname)
 
 

@@ -151,8 +151,10 @@ func world_view() -> Dictionary:
 	var w := Save.world()
 	var day := int(w["day"])
 	var wseed := int(w.get("seed", 0))
-	return {"day": day, "phase": Save.phase(), "weather": Balance.weather_for(day, wseed), "tomorrow": Balance.weather_for(day + 1, wseed), "wallet": int(w["wallet"]), "upgrades": w["upgrades"].duplicate(),
-		"challenges": w["challenges"].duplicate(true), "stars": Save.data["stars"].duplicate()}
+	return {"day": day, "phase": Save.phase(), "weather": Balance.weather_for(day, wseed), "tomorrow": Balance.weather_for(day + 1, wseed),
+		"festival": Balance.festival_for(day), "festival_tomorrow": Balance.festival_for(day + 1), "wallet": int(w["wallet"]), "upgrades": w["upgrades"].duplicate(),
+		"challenges": w["challenges"].duplicate(true), "stars": Save.data["stars"].duplicate(),
+		"friends": w.get("friends", {}).duplicate(), "diary": String(w.get("diary", ""))}
 
 
 func world_stars(level_id: int) -> int:
@@ -258,7 +260,10 @@ func host_start_level(level_id: int) -> void:
 	if not Net.is_host():
 		return
 	var weather := String(cli.get("weather", world_view().get("weather", "sun")))
-	_begin_level.rpc(level_id, randi(), _shift_upgrades(), weather)
+	var festival := String(cli.get("festival", world_view().get("festival", "")))
+	if festival == "none":
+		festival = ""
+	_begin_level.rpc(level_id, randi(), _shift_upgrades(), weather, festival)
 
 
 ## Upgrade tiers the room plays with: the host's world (or all maxed with --max-upgrades).
@@ -272,7 +277,7 @@ func _shift_upgrades() -> Dictionary:
 
 
 @rpc("authority", "call_local", "reliable")
-func _begin_level(level_id: int, rng_seed: int, upgrade_tiers: Dictionary, weather: String) -> void:
+func _begin_level(level_id: int, rng_seed: int, upgrade_tiers: Dictionary, weather: String, festival: String) -> void:
 	_free_level()
 	_free_hub()
 	_free_diorama()
@@ -282,11 +287,11 @@ func _begin_level(level_id: int, rng_seed: int, upgrade_tiers: Dictionary, weath
 	main.clear_screen()
 	level = LevelScript.new()
 	level.name = "Level"
-	level.setup(level_id, rng_seed, Net.sorted_ids(), upgrade_tiers, weather)
+	level.setup(level_id, rng_seed, Net.sorted_ids(), upgrade_tiers, weather, festival)
 	main.world.add_child(level)
 	level.finished.connect(_on_level_finished)
 	if not cli.is_empty():
-		print("[auto] shift started level=%d players=%d weather=%s upgrades=%s" % [level_id, Net.player_count(), weather, JSON.stringify(upgrade_tiers)])
+		print("[auto] shift started level=%d players=%d weather=%s festival=%s upgrades=%s" % [level_id, Net.player_count(), weather, festival, JSON.stringify(upgrade_tiers)])
 	main.fade_in()
 
 
@@ -296,6 +301,12 @@ func _on_level_finished(result: Dictionary) -> void:
 		if Net.is_host():
 			if result.get("won", false):
 				Save.record_stars(current_level_id, int(result.get("stars", 0)))
+			var reg: Dictionary = result.get("regular", {})
+			if not reg.is_empty():
+				if not Save.world().has("friends"):
+					Save.world()["friends"] = {}
+				Save.world()["friends"][String(reg["id"])] = int(reg["hearts"])
+			Save.world()["diary"] = String(result.get("diary", ""))
 			Save.record_shift(current_level_id, int(result.get("wallet_gain", 0)), result.get("fresh", []))
 		Save.record_profile_shift(_profile_entry(result))
 	_set_state(State.RESULT)

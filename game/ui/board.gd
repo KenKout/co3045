@@ -57,6 +57,19 @@ func _ready() -> void:
 	var tomorrow: Dictionary = Balance.WEATHER[String(w.get("tomorrow", "sun"))]
 	nv0.add_child(Palette.label("Hôm nay: %s. %s" % [today["name"], today["desc"]], 17, Palette.INK_SOFT, true))
 	nv0.add_child(Palette.label("Dự báo ngày mai: %s" % tomorrow["name"], 17, Color("3d5a80"), true))
+	var fest := String(w.get("festival", ""))
+	var fest_next := String(w.get("festival_tomorrow", ""))
+	if fest != "":
+		nv0.add_child(Palette.label("Hôm nay là %s! %s" % [Balance.FESTIVALS[fest]["name"], Balance.FESTIVALS[fest]["desc"]], 18, Color("c0392b"), true))
+	elif fest_next != "":
+		nv0.add_child(Palette.label("Ngày mai là %s, nhớ ra phố sớm!" % Balance.FESTIVALS[fest_next]["name"], 17, Color("c0392b"), true))
+	if String(w.get("diary", "")) != "":
+		nv0.add_child(Palette.label("Ca gần nhất: " + String(w["diary"]), 17, Palette.TERRACOTTA_DARK, true))
+	var fr: Dictionary = w.get("friends", {})
+	var hearts := []
+	for id in Regulars.LIST:
+		hearts.append("%s ♥%d" % [Regulars.LIST[id]["name"], Regulars.hearts(fr, id)])
+	nv0.add_child(Palette.label("Khách quen: " + "  ·  ".join(hearts), 17, Color("a23b5a"), true))
 	news.add_child(nv0)
 	v.add_child(news)
 

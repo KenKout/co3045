@@ -24,6 +24,8 @@ var peer_ids: Array = []
 var perks := Perks.new()
 ## Today's weather from the host's calendar ("sun", "hot", "rain"); see Balance.WEATHER.
 var weather := "sun"
+## Today's festival (Balance.FESTIVALS id) or "".
+var festival := ""
 var _rain: GPUParticles3D
 
 var players := {}  # peer id -> Player
@@ -39,12 +41,18 @@ var tutorial: RefCounted = null
 var entities: Node3D
 
 
-func setup(id: int, rng_seed: int, ids: Array, upgrade_tiers: Dictionary = {}, day_weather := "sun") -> void:
+func setup(id: int, rng_seed: int, ids: Array, upgrade_tiers: Dictionary = {}, day_weather := "sun", day_festival := "") -> void:
 	weather = day_weather if Balance.WEATHER.has(day_weather) else "sun"
 	level_id = id
 	cfg = Levels.get_level(id)
 	rng.seed = rng_seed
 	map = cfg["map"]
+	festival = day_festival if Balance.FESTIVALS.has(day_festival) and not cfg["tutorial"] else ""
+	if festival != "":
+		var item: String = Balance.FESTIVALS[festival]["item"]
+		cfg = cfg.duplicate(true)
+		cfg["items"].append(item)
+		map = Levels.with_popup_stall(map, Balance.STALL_CHARS.find_key(item))
 	peer_ids = ids
 	perks = Perks.from_tiers(upgrade_tiers)
 
@@ -59,6 +67,8 @@ func _ready() -> void:
 	add_child(entities)
 	_spawn_fixtures()
 	_spawn_players()
+	if festival != "":
+		_festival_decor()
 
 	shift = ShiftScript.new()
 	shift.name = "Shift"
@@ -100,6 +110,32 @@ func _ready() -> void:
 		Audio.music("music_night" if cfg["night"] else "music_day")
 		Audio.ambience("")
 	shift.begin()
+
+
+## Lanterns and strings of lights along the sidewalks in front of the houses.
+func _festival_decor() -> void:
+	var spots: Array[Vector2i] = []
+	for y in range(1, map.size() - 1):
+		for x in range(1, String(map[y]).length() - 1):
+			if String(map[y])[x] == "." and (String(map[y - 1])[x] == "#" or String(map[y + 1])[x] == "#"):
+				spots.append(Vector2i(x, y))
+	var r := RandomNumberGenerator.new()
+	r.seed = level_id * 31 + 7
+	var n := mini(14, spots.size())
+	for k in n:
+		var cell: Vector2i = spots[r.randi_range(0, spots.size() - 1)]
+		var model := "lantern-hanging" if festival == "trung_thu" or k % 2 == 0 else "lights-colored"
+		var m := Models.fitted("holiday-kit", model, 0.9 if model == "lantern-hanging" else 2.0)
+		m.position = Levels.tile_to_world(cell.x, cell.y) + Vector3(0, 2.3, 0)
+		m.rotation.y = r.randf() * TAU
+		entities.add_child(m)
+		if model == "lantern-hanging" and cfg["night"]:
+			var glow := OmniLight3D.new()
+			glow.light_color = Color("ffb347")
+			glow.light_energy = 1.2
+			glow.omni_range = 3.5
+			glow.position = m.position
+			entities.add_child(glow)
 
 
 ## Rain gusts blow on rain days and during a shower event.

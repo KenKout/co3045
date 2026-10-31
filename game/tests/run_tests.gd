@@ -23,6 +23,8 @@ func _init() -> void:
 	test_weather_and_goods()
 	test_basket_choice()
 	test_player_look()
+	test_regulars_and_diary()
+	test_festivals()
 	test_levels_well_formed()
 	test_levels_reachable()
 	test_state_machine()
@@ -214,6 +216,59 @@ func test_profile() -> void:
 	var old := {"stats": {"orders": 3}, "levels": {}}
 	Profile.record_shift(old, entry)
 	check(int(old["stats"]["shifts"]) == 1 and int(old["stats"]["orders"]) == 12, "old profiles missing counters still record")
+
+
+func test_festivals() -> void:
+	var days := {}
+	for d in range(1, 41):
+		var f := Balance.festival_for(d)
+		if f != "":
+			days[d] = f
+	check(not days.has(1) and not days.has(2) and not days.has(3), "no festival in the first three days")
+	check(days.size() == 5 and days.values().has("tet") and days.values().has("trung_thu"), "a festival once a week, alternating: %s" % str(days))
+	var ok := true
+	for id in range(1, Levels.count()):
+		var cfg := Levels.get_level(id)
+		var m := Levels.with_popup_stall(cfg["map"], "w")
+		var nav := GridNav.new()
+		nav.build(m)
+		var sx := -1
+		var sy := -1
+		var wx := -1
+		var wy := -1
+		for y in m.size():
+			if String(m[y]).find("S") >= 0 and sx < 0:
+				sx = String(m[y]).find("S")
+				sy = y
+			if String(m[y]).find("w") >= 0:
+				wx = String(m[y]).find("w")
+				wy = y
+		var reach := wx >= 0 and not nav.astar.get_id_path(Vector2i(sx, sy), nav.nearest_walkable(Vector2i(wx + 1, wy))).is_empty()
+		ok = ok and reach and String(m[wy]).length() == String(cfg["map"][wy]).length()
+	check(ok, "every level gets a reachable festival pop-up stall")
+
+
+func test_regulars_and_diary() -> void:
+	var fr := {}
+	var a := Regulars.befriend(fr, "ba_sau", 2)
+	check(int(a["hearts"]) == 2 and int(a["gift"]) == 0, "two orders: 2 hearts, no gift yet")
+	var b := Regulars.befriend(fr, "ba_sau", 5)
+	check(int(b["hearts"]) == 7 and int(b["gift"]) == 150, "crossing 3 and 6 hearts pays both gifts (50 + 100)")
+	var c := Regulars.befriend(fr, "ba_sau", 20)
+	check(int(c["hearts"]) == Regulars.MAX_HEARTS and int(c["gift"]) == 200, "hearts cap at 10 and the last gift is paid once")
+	check(int(Regulars.befriend(fr, "ba_sau", 3)["gift"]) == 0, "no gift again after the cap")
+	check(Regulars.line("chu_tu", 0) != Regulars.line("chu_tu", 10), "regulars say warmer things as friendship grows")
+	var r := RandomNumberGenerator.new()
+	r.seed = 1
+	check(Regulars.pick(Levels.get_level(0), r) == "", "no regular in the tutorial")
+	var ok := true
+	for k in 20:
+		var id := Regulars.pick(Levels.get_level(4), r)
+		ok = ok and (id == "" or Levels.get_level(4)["items"].has(Regulars.LIST[id]["likes"]))
+	check(ok, "a regular only comes where their favourite is sold")
+	var dog := Diary.line({"won": true, "stats": {"bitten": 4}}, "Lan")
+	check(dog.contains("Lan") and dog.contains("4"), "the diary tells the dog story: " + dog)
+	check(Diary.line({"won": false, "stats": {}}, "Lan").contains("Lan"), "a quiet lost shift still gets a line")
 
 
 func test_player_look() -> void:

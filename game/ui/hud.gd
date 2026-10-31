@@ -84,6 +84,8 @@ func _ready() -> void:
 	if level.weather != "sun":
 		var w: Dictionary = Balance.WEATHER[level.weather]
 		v.add_child(Palette.label(w["name"], 16, Color("3d5a80") if level.weather == "rain" else Palette.TERRACOTTA_DARK, true))
+	if level.festival != "":
+		v.add_child(Palette.label(Balance.FESTIVALS[level.festival]["name"] + ": khách đông", 16, Color("c0392b"), true))
 	_money_bar = Widgets.MoneyBar.new()
 	v.add_child(_money_bar)
 

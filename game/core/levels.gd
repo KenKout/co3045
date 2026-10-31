@@ -205,6 +205,35 @@ const HUB_MAP := [
 ]
 
 
+## A copy of `map` with a festival pop-up stall `ch` on the first open sidewalk tile (all four
+## neighbours walkable) at least 3 tiles from the start, searching outward from it.
+static func with_popup_stall(map: Array, ch: String) -> Array:
+	var out := map.duplicate()
+	var start := Vector2i(-1, -1)
+	for y in out.size():
+		var x: int = String(out[y]).find("S")
+		if x >= 0:
+			start = Vector2i(x, y)
+			break
+	var best := Vector2i(-1, -1)
+	var best_d := INF
+	for y in range(1, out.size() - 1):
+		for x in range(1, String(out[y]).length() - 1):
+			if String(out[y])[x] != ".":
+				continue
+			var open := true
+			for d in [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]:
+				open = open and is_walkable(String(out[y + d.y])[x + d.x])
+			var dist := Vector2(x - start.x, y - start.y).length()
+			if open and dist >= 3.0 and dist < best_d:
+				best_d = dist
+				best = Vector2i(x, y)
+	if best.x >= 0:
+		var row := String(out[best.y])
+		out[best.y] = row.substr(0, best.x) + ch + row.substr(best.x + 1)
+	return out
+
+
 static func get_level(id: int) -> Dictionary:
 	return DATA[clampi(id, 0, DATA.size() - 1)]
 

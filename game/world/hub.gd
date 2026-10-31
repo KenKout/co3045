@@ -12,6 +12,8 @@ var view := {}  # Game.world_view() at entry (updated by Game.on_world_view)
 var peer_ids: Array = []
 var players := {}  # peer id -> Player
 var fixtures: Array[HubFixture] = []
+## Khách quen in the alley: {"id", "pos", "model", "tag"}.
+var neighbours: Array = []
 var perks := Perks.new()
 var camera: FollowCamera
 var hud: CanvasLayer
@@ -97,20 +99,32 @@ func _build_environment() -> void:
 	add_child(sun)
 
 
-## A few neighbours idling around the alley (future regulars live here).
+## The khách quen live here: each idles at their spot, and E near them starts a chat.
 func _spawn_neighbours() -> void:
-	var spots := [[Vector2i(6, 4), "character-male-d", "sit"], [Vector2i(14, 4), "character-female-e", "idle"], [Vector2i(5, 10), "character-male-f", "idle"]]
-	for s in spots:
-		var c := CharacterModel.new(s[1], 1.35)
-		c.position = Levels.tile_to_world(s[0].x, s[0].y)
+	for id in Regulars.LIST:
+		var r: Dictionary = Regulars.LIST[id]
+		var c := CharacterModel.from_look(r["look"], 1.35)
+		c.position = Levels.tile_to_world(r["hub"].x, r["hub"].y)
 		c.rotation.y = PI + rng.randf_range(-0.5, 0.5)
 		entities.add_child(c)
-		if s[2] == "sit":
+		var tag := Mat.label3d("", 44, Color("ffd1dc"), Color("5a2030"))
+		tag.position = c.position + Vector3(0, 1.75, 0)
+		entities.add_child(tag)
+		neighbours.append({"id": id, "pos": c.position, "model": c, "tag": tag})
+		if r["sit"]:
 			var stool := Models.fitted("furniture-kit", "stoolBar", 0.32)
 			stool.position = c.position
 			entities.add_child(stool)
 			c.position.y = 0.05
 			c.call_deferred("play", "sit")
+	_refresh_tags()
+
+
+func _refresh_tags() -> void:
+	var friends: Dictionary = view.get("friends", {})
+	for n in neighbours:
+		var r: Dictionary = Regulars.LIST[n["id"]]
+		n["tag"].text = "%s  ♥%d/%d" % [r["name"], Regulars.hearts(friends, n["id"]), Regulars.MAX_HEARTS]
 
 
 func spawn_points() -> Array:
@@ -171,6 +185,8 @@ func on_local_spill(_p: Player, _basket: int, _item_id: String, _dir: Vector2) -
 
 func set_view(v: Dictionary) -> void:
 	view = v
+	if not neighbours.is_empty():
+		_refresh_tags()
 	view_changed.emit()
 
 
@@ -179,6 +195,11 @@ func best_interaction(p: Player) -> Dictionary:
 		return {}
 	var best := {}
 	var best_d := INF
+	for n in neighbours:
+		var dn := Vector2(p.global_position.x - n["pos"].x, p.global_position.z - n["pos"].z).length()
+		if dn < Balance.INTERACT_RADIUS and dn < best_d:
+			best_d = dn
+			best = {"kind": "talk", "id": n["id"], "text": "Nói chuyện với %s" % Regulars.LIST[n["id"]]["name"]}
 	for f in fixtures:
 		var d := Vector2(p.global_position.x - f.global_position.x, p.global_position.z - f.global_position.z).length()
 		var reach := Balance.INTERACT_RADIUS + (0.8 if f.kind in ["gate", "shop"] else 0.3)
@@ -214,6 +235,16 @@ func _on_interact_pressed(p: Player) -> void:
 			Game.show_profile(Game.main.clear_screen)
 		"board":
 			Game.show_board(Game.main.clear_screen)
+		"talk":
+			var id: String = it["id"]
+			var r: Dictionary = Regulars.LIST[id]
+			var h := Regulars.hearts(view.get("friends", {}), id)
+			hud.toast("%s: \"%s\"  (thích %s)" % [r["name"], Regulars.line(id, h), Balance.item_name(r["likes"]).to_lower()])
+			for n in neighbours:
+				if n["id"] == id:
+					var m: CharacterModel = n["model"]
+					m.emote("emote-yes", 1.0)
+					get_tree().create_timer(1.0).timeout.connect(func(): m.play("sit" if r["sit"] else "idle"))
 	if it.has("kind"):
 		Audio.play("ui_click", 0.0)
 

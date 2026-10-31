@@ -77,6 +77,12 @@ func _ready() -> void:
 		rows.append(["Bị chó đớp", str(st.get("bitten", 0))])
 	if int(st.get("burns", 0)) > 0:
 		rows.append(["Bị phở làm bỏng", str(st.get("burns", 0))])
+	var reg: Dictionary = result.get("regular", {})
+	if not reg.is_empty():
+		var rn: String = Regulars.LIST[String(reg["id"])]["name"]
+		rows.append([rn, "♥ %d/%d%s" % [int(reg["hearts"]), Regulars.MAX_HEARTS, ("  (+%d)" % int(reg["served"])) if int(reg["served"]) > 0 else "  (chưa phục vụ)"]])
+		if int(reg["gift"]) > 0:
+			rows.append(["Quà của " + rn, "+" + Balance.format_money(int(reg["gift"]))])
 	for r in rows:
 		grid.add_child(Palette.label(r[0], 19, Palette.INK_SOFT, true))
 		grid.add_child(Palette.label(r[1], 19, Palette.INK, true))
@@ -88,6 +94,11 @@ func _ready() -> void:
 	var gain := int(result.get("wallet_gain", 0))
 	var bank := Palette.label("Lãi vào ví %s: +%s" % ["của bạn" if Net.is_host() else "chủ phòng", Balance.format_money(gain)], 22, Palette.LEAF, true)
 	v.add_child(bank)
+	if result.has("diary"):
+		var diary := Palette.label("Nhật ký: " + String(result["diary"]), 18, Palette.TERRACOTTA_DARK, true)
+		diary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		diary.custom_minimum_size.x = 760
+		v.add_child(diary)
 	var tip := Palette.label(_tip(won, st), 17, Palette.INK)
 	tip.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tip.custom_minimum_size.x = 760

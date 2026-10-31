@@ -334,6 +334,34 @@ Thêm ở giai đoạn 3. Mỗi thứ dùng lại một luật đã có theo cá
 
 **Đèn giao thông** (Ngã Tư): xanh 7 s, đỏ 5 s. Khi đỏ, xe dừng trước vạch sang đường 3,2 m (trừ xe đã quá gần không phanh kịp). Xe ở đây đông hơn và nhanh hơn Phố Cổ, nên băng qua lúc đèn xanh rất nguy hiểm.
 
+### 3.10 Khách quen và nhật ký ngày
+
+**Khách quen** (`core/regulars.gd`) là ba người hàng xóm có tên, sống trong Xóm trọ và cũng ra phố mua hàng:
+
+| Khách quen | Thích | Chỗ trong xóm |
+|---|---|---|
+| Bà Sáu | hột vịt lộn | ngồi ghế (6, 4) |
+| Chú Tư xe ôm | bánh mì | (14, 4) |
+| Bé Na | chè ba màu | (5, 10) |
+
+- Mỗi ca (trừ Hẻm Nhà), host chọn ngẫu nhiên một khách quen có món ruột được bán ở màn đó. Một khách của màn mang ngoại hình và bảng tên người đó ("Bà Sáu ♥3"). Đơn của họ luôn có món ruột.
+- Mỗi đơn của khách quen giao xong được +1 ♥ (tối đa 10). Thân thiết lưu trong thế giới của chủ phòng.
+- Mốc quà: 3 ♥ +50k, 6 ♥ +100k, 10 ♥ +200k vào ví. Từ 6 ♥, đơn của họ trả ×1,3.
+- Ở xóm, bấm E cạnh khách quen để nói chuyện. Câu nói đổi theo mức thân thiết (4 mức) và nhắc món họ thích. Bảng tin ghi ♥ của cả ba.
+
+**Nhật ký ngày** (`core/diary.gd`): cuối ca, game chọn chuyện đáng kể nhất trong ca, là chỉ số vượt ngưỡng của nó nhiều nhất (bị chó đớp từ 3 lần, bị bắt 2, bỏng 2, xe quẹt 3, đổ 6 món, rao 8 lần, mâm cỗ 2, giao 15 đơn). Câu đó hiện trên màn kết quả, kiểu "Chó hẻm đã tha mất 4 ổ bánh mì của Lan. Chó mập, Lan gầy.", và bảng tin nhắc lại ở mục "Ca gần nhất". Không có chuyện gì thì là một câu bình yên, thua thì "về sớm với gánh hàng còn nặng".
+
+### 3.11 Lễ hội
+
+Lễ hội theo lịch ngày, mỗi tuần một lần, hai lễ xen kẽ: **Chợ Tết** vào ngày 7, 21, 35..., **Tết Trung thu** vào ngày 14, 28... (`Balance.festival_for`). Bảng tin báo trước một ngày.
+
+| | Chợ Tết | Tết Trung thu |
+|---|---|---|
+| Món riêng | Dưa hấu: 45k, vốn 14k, 2,2 kg, đổ ở 55° | Bánh trung thu: 40k, vốn 12k, 0,5 kg, đổ ở 37° |
+| Trang trí | dây đèn màu và lồng đèn | lồng đèn treo (phát sáng ở màn đêm) |
+
+Ngày lễ: một sạp tạm bán món riêng mọc ở ô vỉa hè trống gần chỗ xuất phát nhất (cách ít nhất 3 ô, bốn phía đi được; `Levels.with_popup_stall`). Khách gọi đơn lại nhanh hơn (chờ ×0,65) và được mở thêm 1 đơn. Hẻm Nhà không có lễ hội. Cờ test `--festival=tet|trung_thu|none`.
+
 ---
 
 ## 4. Thiết kế màn chơi và nội dung

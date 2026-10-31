@@ -60,6 +60,9 @@ Quy định môn học: mọi thay đổi so với GDD trong A02 phải được
 | 2026-10-31 | Hướng dẫn | Hẻm Nhà: "lấy 2 ổ" → **"mỗi thúng một ổ" (dạy E và R) + bước mới dạy Q** | Người mới không biết có phím chọn thúng và chuyển hàng | chơi Hẻm Nhà |
 | 2026-10-31 | Điều khiển | — → **F rao hàng** (khách 9 m gọi đơn ngay, dân phòng 12 m nghe thấy, nghỉ 8 s) và **C đổi vai** (0,45 s, hai thúng đổi chỗ) | Rao là lựa chọn rủi ro đổi lấy đơn nhanh, dùng lại hệ thống nghe tiếng của chó. Đổi vai cho cách đưa thúng chắc hàng ra sau mà không phải chuyển từng món | `hazard_test` |
 | 2026-10-31 | Nâng cấp | Thúng có nắp +2°/cấp → **+4°/cấp, nhưng mỗi lần lấy hoặc giao đứng lại 0,25 s** | +2° gần như không cảm thấy được; giờ nắp là một đánh đổi thật giữa an toàn và tốc độ | `run_tests: perks` |
+| 2026-10-31 | Nội dung | Hàng xóm đứng làm cảnh → **3 khách quen có tên (Bà Sáu, Chú Tư, Bé Na): ra phố mua món ruột, ♥ thân thiết, quà ở 3/6/10 ♥, boa ×1,3 từ 6 ♥, nói chuyện ở xóm** | Cần lý do để quay lại mỗi ngày ngoài tiền; khách có tên làm phố có hồn. Dùng lại khách, đơn và ví có sẵn | `run_tests: regulars_and_diary` |
+| 2026-10-31 | Nội dung | — → **nhật ký ngày**: câu tóm tắt hài từ chỉ số nổi bật nhất của ca, ở màn kết quả và bảng tin | Kể lại chuyện của ca để người chơi kể cho nhau nghe | như trên |
+| 2026-10-31 | Nội dung | — → **lễ hội mỗi tuần: Chợ Tết (dưa hấu 2,2 kg) và Tết Trung thu (bánh trung thu)**, sạp tạm, đèn lồng, khách đông hơn | Lịch ngày cần những ngày đặc biệt để chờ đợi. Ban đầu lễ 4 ngày một lần, quá dày nên mất cảm giác đặc biệt → 7 ngày | `run_tests: festivals` |
 
 ## Cần làm sau playtest người thật
 

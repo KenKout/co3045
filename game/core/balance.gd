@@ -92,9 +92,24 @@ const ITEMS := {
 	"dua": {"name": "Dừa tươi", "price": 30, "cost": 9, "mass": 1.5, "spill_deg": 50.0, "color": Color("6a994e")},
 	"pho": {"name": "Phở", "price": 35, "cost": 10, "mass": 0.9, "spill_deg": 33.0, "color": Color("e9c46a"), "hot": true},
 	"nuoc_mia": {"name": "Nước mía", "price": 18, "cost": 4, "mass": 0.5, "spill_deg": 39.0, "color": Color("b5d99c"), "melts": true},
+	# Festival goods, only sold on festival days (a pop-up stall near the start). See GDD 3.11.
+	"banh_tt": {"name": "Bánh trung thu", "price": 40, "cost": 12, "mass": 0.5, "spill_deg": 37.0, "color": Color("c08a3e")},
+	"dua_hau": {"name": "Dưa hấu", "price": 45, "cost": 14, "mass": 2.2, "spill_deg": 55.0, "color": Color("3d8b3d")},
 }
 ## Stall letter in level maps for each item.
-const STALL_CHARS := {"a": "banh_mi", "b": "trung", "c": "che", "d": "dua", "p": "pho", "n": "nuoc_mia"}
+const STALL_CHARS := {"a": "banh_mi", "b": "trung", "c": "che", "d": "dua", "p": "pho", "n": "nuoc_mia",
+	"t": "banh_tt", "w": "dua_hau"}
+
+## Festivals on the day calendar: a festival good, lanterns, busier streets.
+const FESTIVALS := {
+	"tet": {"name": "Chợ Tết", "item": "dua_hau", "desc": "Cả phố sắm Tết: khách đông, có sạp dưa hấu (nặng 2,2 kg)."},
+	"trung_thu": {"name": "Tết Trung thu", "item": "banh_tt", "desc": "Phố treo lồng đèn: khách đông, có sạp bánh trung thu."},
+}
+## Festival days: once a week, alternating: Chợ Tết on day 7, 21, 35..., Trung thu on 14, 28...
+const FESTIVAL_EVERY := 14
+## Festival streets: customers come back this much sooner and one more order can be open.
+const FESTIVAL_ORDER_RATE := 0.65
+const FESTIVAL_EXTRA_ORDERS := 1
 ## Spilling hot phở burns the carrier: stun (s).
 const BURN_STUN := 0.8
 ## Orders that include nước mía wait this fraction of the level's patience (the ice melts).
@@ -196,6 +211,15 @@ static func weather_for(day: int, world_seed: int = 0) -> String:
 	if x < 0.42:
 		return "hot"
 	return "sun"
+
+
+static func festival_for(day: int) -> String:
+	if day <= 3:
+		return ""
+	match day % FESTIVAL_EVERY:
+		7: return "tet"
+		0: return "trung_thu"
+	return ""
 
 
 ## Pay multiplier for one order under the day's weather and active events.

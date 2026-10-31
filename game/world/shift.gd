@@ -12,6 +12,9 @@ var stats := {"orders": 0, "spilled": 0, "lost_orders": 0, "caught": 0, "trays":
 ## In-shift events (golden hour, VIP, shower): name -> seconds left. Mirrored on every peer.
 var events := {}
 var _event_plan: Array = []  # host: [time_left at which to start, event id]
+## Khách quen in this shift (Regulars.LIST id, "" if none) and how often they were served.
+var regular_id := ""
+var regular_served := 0
 ## Host only: each vendor's share of the stats, for personal profiles. peer id -> counters.
 var pstats := {}
 
@@ -28,6 +31,18 @@ func begin() -> void:
 		for c in level.customers:
 			c.next_order_in = INF if c.passerby else level.rng.randf_range(0.5, 4.0) + c.index * 0.8
 		_plan_events()
+		var reg := Regulars.pick(level.cfg, level.rng)
+		var buyers: Array = level.customers.filter(func(x): return not x.passerby)
+		if reg != "" and not buyers.is_empty():
+			var c: Customer = buyers[level.rng.randi_range(0, buyers.size() - 1)]
+			_set_regular.rpc(c.index, reg)
+
+
+@rpc("authority", "call_local", "reliable")
+func _set_regular(idx: int, id: String) -> void:
+	regular_id = id
+	var c: Customer = level.customers[idx]
+	c.set_regular(id, Regulars.hearts(Game.world_view().get("friends", {}), id))
 
 
 ## One event per shift (two in long shifts), between 25% and 75% of the clock. None in the tutorial.
@@ -129,6 +144,10 @@ func _active_orders() -> int:
 
 func _update_orders(dt: float) -> void:
 	var cap: int = 2 + level.players.size()
+	var rate := 1.0
+	if level.festival != "":
+		cap += Balance.FESTIVAL_EXTRA_ORDERS
+		rate = 1.0 / Balance.FESTIVAL_ORDER_RATE
 	for c in level.customers:
 		c.walk_step(dt)
 		if c.passerby:
@@ -139,9 +158,12 @@ func _update_orders(dt: float) -> void:
 				_clear_order.rpc(c.index, false)
 				c.next_order_in = level.rng.randf_range(3.0, 7.0)
 		else:
-			c.next_order_in -= dt
+			c.next_order_in -= dt * rate
 			if c.next_order_in <= 0.0 and _active_orders() < cap:
 				var order := _roll_order()
+				if c.regular != "":
+					var fav: String = Regulars.LIST[c.regular]["likes"]
+					order[fav] = maxi(1, int(order.get(fav, 0)))
 				var p := _patience_for(order)
 				_set_order.rpc(c.index, order, order, p, p, false)
 
@@ -202,6 +224,11 @@ func _req_deliver(customer_index: int) -> void:
 	level.broadcast_inventory(p)
 	if remaining.is_empty():
 		var mult := float(level.cfg.get("price_mult", 1.0)) * Balance.pay_mult(c.original, level.weather, event_active("golden"), c.vip)
+		if c.regular != "":
+			regular_served += 1
+			if Regulars.hearts(Save.world().get("friends", {}), c.regular) >= Regulars.TIP_HEARTS:
+				mult *= Regulars.TIP_MULT
+			level.fx_all("", c.global_position + Vector3(0, 2.8, 0), "♥ %s vui lắm!" % Regulars.LIST[c.regular]["name"], Color("ff8fa3"), sid)
 		var pay := int(round(Balance.order_pay(c.original, c.patience_left / c.patience_total) * mult))
 		money += pay
 		stats["orders"] += 1
@@ -292,6 +319,13 @@ func _finish(won: bool, reason: String) -> void:
 		"level": level.level_id, "stats": stats, "time_left": time_left,
 		"profit": profit, "met": met, "fresh": fresh, "day": Save.day(),
 		"wallet_gain": profit + fresh.size() * Balance.CHALLENGE_BONUS, "players": pstats}
+	var who: String = String(Save.data["name"]).strip_edges()
+	result["diary"] = Diary.line(result, ("Cả nhóm" if Net.player_count() > 1 else (who if who != "" else "Người bán")))
+	if regular_id != "":
+		var friends: Dictionary = Save.world().get("friends", {}).duplicate()
+		var got := Regulars.befriend(friends, regular_id, regular_served)
+		result["regular"] = {"id": regular_id, "served": regular_served, "hearts": got["hearts"], "gift": got["gift"]}
+		result["wallet_gain"] = int(result["wallet_gain"]) + int(got["gift"])
 	_end.rpc(result)
 
 

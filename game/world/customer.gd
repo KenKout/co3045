@@ -14,6 +14,8 @@ var next_order_in := 0.0  # host only
 var wedding := false  # the co-op drop-off table
 var vip := false  # "khách sộp" event: pays double, waits less
 var passerby := false  # never orders, just walks by
+var regular := ""  # Regulars.LIST id when this is a khách quen
+var _name_label: Label3D
 var nav: GridNav  # sidewalk grid (Level.walk_nav)
 var level: Node
 
@@ -123,10 +125,28 @@ func _ready() -> void:
 	diamond.rings = 2
 	_marker = Mat.mesh(diamond, Palette.TURMERIC, Vector3(0, 2.95, 0), 1.2)
 	ui.add_child(_marker)
+	_name_label = Mat.label3d("", 38, Color("ffd1dc"), Color("5a2030"))
+	_name_label.position = Vector3(0, 1.75, 0)
+	_name_label.visible = false
+	ui.add_child(_name_label)
 	_vip_label = Mat.label3d("Khách sộp ×2", 34, Color("ffd166"), Color("7a4a10"))
 	_vip_label.position = Vector3(0, 3.35, 0)
 	ui.add_child(_vip_label)
 	refresh()
+
+
+## Turns this customer into a khách quen: their own look and a name tag with hearts.
+func set_regular(id: String, hearts: int) -> void:
+	regular = id
+	var r: Dictionary = Regulars.LIST[id]
+	set_meta("look", r["look"])
+	if _character:
+		var parent := _character.get_parent()
+		_character.queue_free()
+		_character = CharacterModel.from_look(r["look"], 1.35)
+		parent.add_child(_character)
+	_name_label.text = "%s  ♥%d" % [r["name"], hearts]
+	_name_label.visible = true
 
 
 func has_order() -> bool:

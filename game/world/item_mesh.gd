@@ -10,6 +10,8 @@ const MODELS := {
 	"dua": ["coconut", 0.2],
 	"pho": ["bowl", 0.18],
 	"nuoc_mia": ["soda-glass", 0.14],
+	"banh_tt": ["dim-sum", 0.16],
+	"dua_hau": ["watermelon", 0.28],
 }
 
 
