@@ -83,7 +83,7 @@ Vòng lặp ngắn (một đơn) kéo dài 15–25 giây. Vòng lặp vừa là 
 
 ### 2.3 Hành động và luật
 
-- **Lấy hàng.** Đứng trong 2,3 m quanh sạp, bấm E để bỏ 1 món vào thúng trước, R vào thúng sau (thúng đầy thì sang thúng kia). **Chuyển hàng:** đứng yên (dưới 0,6 m/s) bấm Q, sau 0,6 s món trên cùng của thúng nặng hơn sang thúng kia; lúc chuyển thúng bị giật 0,5 m/s, đi hoặc bị đụng thì huỷ. Mỗi thúng chứa tối đa 3 món (4 với nâng cấp Thúng mây lớn). Mỗi món tính tiền vốn theo giá sạp (bảng 3.2); vốn trừ vào lãi cuối ca, nên hàng đổ là mất tiền thật.
+- **Lấy hàng.** Đứng trong 2,3 m quanh sạp, bấm E để bỏ 1 món vào thúng trước, R vào thúng sau (thúng đầy thì sang thúng kia). **Chuyển hàng:** đứng yên (dưới 0,6 m/s) bấm Q, sau 0,6 s món trên cùng của thúng nặng hơn sang thúng kia; lúc chuyển thúng bị giật 0,5 m/s, đi hoặc bị đụng thì huỷ. **Đổi vai:** đứng yên bấm C, sau 0,45 s đòn sang vai kia, thúng trước và thúng sau đổi chỗ (thúng giật 0,7 m/s). **Rao hàng:** bấm F (nghỉ 8 s giữa hai lần rao): khách chưa có đơn trong 9 m sẽ gọi đơn trong 0,4–1,6 s (vẫn tính giới hạn số đơn), nhưng dân phòng đang tuần tra trong 12 m nghe thấy và tới tìm, giống tiếng chó sủa. Mỗi thúng chứa tối đa 3 món (4 với nâng cấp Thúng mây lớn). Mỗi món tính tiền vốn theo giá sạp (bảng 3.2); vốn trừ vào lãi cuối ca, nên hàng đổ là mất tiền thật.
 - **Giao hàng.** Đứng trong 2,3 m quanh khách đang có đơn, bấm E: mọi món khớp đơn được lấy khỏi thúng. Đơn có thể giao nhiều lần; chỉ trả tiền khi đủ.
 - **Đổ hàng.** Mỗi thúng có ngưỡng = góc đổ của món dễ vỡ nhất trong thúng, trừ phạt lệch cân (mục 3.2). Khi góc lắc vượt ngưỡng: món dễ vỡ nhất văng ra thành vật thể vật lý, vận tốc góc của thúng giảm 50%, thúng được miễn đổ 0,5 s.
 - **Xe máy** (Phố Cổ). Bị xe đi nhanh hơn 1,5 m/s quẹt: bị đẩy văng, choáng 0,6 s, thúng nhận cú giật vận tốc nên thường đổ 1–2 món.
@@ -263,7 +263,7 @@ Thêm sau A02 (xem CHANGELOG). Mục tiêu: cho người chơi lý do quay lại
 | Nâng cấp | Hiệu lực mỗi cấp | Giá các cấp (nghìn đồng) |
 |---|---|---|
 | Đòn gánh tre già | damping thúng +0,3 s⁻¹ (1,9 → 2,5) | 120, 280 |
-| Thúng có nắp | góc đổ mọi món +2° | 150, 320 |
+| Thúng có nắp | góc đổ mọi món +4°; mỗi lần lấy hoặc giao phải đứng lại 0,25 s để mở nắp | 150, 320 |
 | Dép tổ ong | tốc độ đi / chạy / giữ thăng bằng ×1,08 | 140 |
 | Thúng mây lớn | sức chứa mỗi thúng 3 → 4 | 300 |
 | Cái loa rao hàng | kiên nhẫn khách ×(1 + 0,12) | 120, 260 |

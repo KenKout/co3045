@@ -54,6 +54,7 @@ SOUNDS = {
     "signal": (KI + "maximize_006.ogg", KENNEY_IF, 0, None, -20, "sfx"),
     "golden": (KS + "jingles_STEEL04.ogg", KENNEY_JG, 0, None, -18, "sfx"),
     "coins": (KR + "handleCoins.ogg", KENNEY_RPG, 0, None, -20, "sfx"),
+    "call_bell": (WIKI + "c/cf/274316_the-very-real-horst_ghanta-leather-mallet-2015-05-16.wav", ("the_very_Real_Horst", "Ghanta, leather mallet", "https://commons.wikimedia.org/wiki/File:274316_the-very-real-horst_ghanta-leather-mallet-2015-05-16.wav"), 7.8, 1.6, -19, "sfx"),
     # ambience loop (rain days)
     "amb_rain": (OGA + "amb_rain_loop_1.ogg", ("Kresiek the Furry", "AMB Rain Loop 1", "https://opengameart.org/content/amb-rain-loop-1"), 0, None, -26, "loop"),
     # music

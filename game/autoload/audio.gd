@@ -3,7 +3,7 @@ extends Node
 ## (fetched by tools/fetch_audio.py, sources in assets/audio/SOURCES.md).
 
 const SFX := ["ui_click", "pickup", "deliver", "spill", "honk", "whistle", "caught", "bonk",
-	"tick", "order", "tray_drop", "hide", "win", "lose", "bark", "sizzle", "thunder", "signal", "golden", "coins"]
+	"tick", "order", "tray_drop", "hide", "win", "lose", "bark", "sizzle", "thunder", "signal", "golden", "coins", "call_bell"]
 const POOL_SIZE := 10
 
 var _streams := {}

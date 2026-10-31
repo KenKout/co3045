@@ -283,6 +283,8 @@ func _spawn_players() -> void:
 		p.interact_pressed.connect(_on_interact_pressed)
 		p.load_back_pressed.connect(_on_load_back_pressed)
 		p.shift_requested.connect(_on_shift_requested)
+		p.call_requested.connect(func(_pl): _req_call.rpc_id(1))
+		p.swap_requested.connect(func(_pl): _req_swap.rpc_id(1))
 		players[id] = p
 
 
@@ -415,7 +417,79 @@ func _req_shift(from: int) -> void:
 		return
 	if p.carrier.shift_item(from) != "":
 		broadcast_inventory(p)
+		_shift_note.rpc_id(p.peer_id)
 		_fx.rpc("hide", p.global_position + Vector3(0, 1.6, 0), "Trước → Sau" if from == Carrier.FRONT else "Sau → Trước", Palette.CREAM, p.peer_id)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _req_swap() -> void:
+	if not multiplayer.is_server():
+		return
+	var p: Player = players.get(_sender())
+	if p == null:
+		return
+	_swap_on.rpc(p.peer_id)
+
+
+## The swing state swaps on the owner (it simulates the swing); inventory everywhere.
+@rpc("authority", "call_local", "reliable")
+func _swap_on(peer: int) -> void:
+	var p: Player = players.get(peer)
+	if p == null:
+		return
+	p.carrier.swap_baskets()
+	p.refresh_basket_meshes()
+	Fx.float_text(entities, "Đổi vai!", p.global_position + Vector3(0, 2.2, 0), Palette.CREAM, 40)
+	if tutorial and p == local_player():
+		tutorial.note("swapped")
+
+
+## Rao hàng: nearby customers order soon; patrols on their round hear it too.
+@rpc("any_peer", "call_local", "reliable")
+func _req_call() -> void:
+	if not multiplayer.is_server() or not shift.is_running():
+		return
+	var p: Player = players.get(_sender())
+	if p == null:
+		return
+	var lured := 0
+	for c in customers:
+		if c.passerby or c.has_order() or _dist2d(c.global_position, p.global_position) > Balance.CALL_RADIUS:
+			continue
+		var t := rng.randf_range(Balance.CALL_ORDER_IN.x, Balance.CALL_ORDER_IN.y)
+		if c.next_order_in > t:
+			c.next_order_in = t
+			lured += 1
+	var heard := false
+	for pt in hazards.patrols:
+		heard = pt.hear(p.global_position, Balance.CALL_HEAR) or heard
+	var item := ""
+	for b in p.carrier.baskets:
+		if not b.is_empty():
+			item = b[0]
+			break
+	shift.stats["calls"] += 1
+	_call_fx.rpc(p.peer_id, Balance.CALLS.get(item, Balance.CALLS[""]), lured, heard)
+
+
+@rpc("authority", "call_local", "reliable")
+func _call_fx(peer: int, text: String, lured: int, heard: bool) -> void:
+	var p: Player = players.get(peer)
+	if p == null:
+		return
+	Audio.play("call_bell", 0.05, -4.0)
+	Fx.float_text(entities, text, p.global_position + Vector3(0, 2.5, 0), Color("fff3c4"), 44)
+	if p == local_player() and hud:
+		if heard:
+			hud.toast("Dân phòng nghe tiếng rao, đang tới!", Palette.DANGER)
+		elif lured > 0:
+			hud.toast("%d khách gần đây sắp gọi hàng" % lured, Palette.LEAF)
+
+
+@rpc("authority", "call_local", "reliable")
+func _shift_note() -> void:
+	if tutorial:
+		tutorial.note("shifted")
 
 
 ## Owner detected a spill in its own carrier (already removed locally).
@@ -481,6 +555,9 @@ func _set_inventory(peer: int, front: Array, back: Array) -> void:
 		return
 	p.carrier.baskets = [front.duplicate(), back.duplicate()]
 	p.refresh_basket_meshes()
+	if p.is_local and perks.lid_delay > 0.0 and p.shifting <= 0.0:
+		p.shifting = perks.lid_delay
+		p._shift_from = -3  # opening the lid: nothing happens when it ends
 	if p == local_player() and tutorial:
 		tutorial.note("inventory")
 

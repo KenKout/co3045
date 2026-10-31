@@ -10,10 +10,11 @@ var _done_timer := 0.0
 
 const STEPS := [
 	{"text": "Dùng W A S D (hoặc phím mũi tên) để đi.", "key": "move"},
-	{"text": "Tới sạp Bánh mì, bấm E để lấy hàng. Lấy 2 ổ.", "key": "load2"},
+	{"text": "Tới sạp Bánh mì: E bỏ vào thúng trước, R bỏ vào thúng sau. Mỗi thúng một ổ.", "key": "load2"},
 	{"text": "Khách có dấu vàng đang chờ. Đứng cạnh họ và bấm E để giao.", "key": "delivered"},
 	{"text": "Giữ Shift để chạy. Xem thanh lắc: vạch đỏ là ngưỡng đổ hàng.", "key": "ran"},
 	{"text": "Giữ Space để giữ thăng bằng: đi chậm, thúng hết lắc.", "key": "braced"},
+	{"text": "Hai thúng lệch thì thúng nhẹ dễ đổ. Đứng yên, bấm Q để chuyển một món sang thúng kia.", "key": "shifted"},
 	{"text": "Bạn đã biết gánh! Kiếm đủ chỉ tiêu trước khi hết ca.", "key": "end"},
 ]
 
@@ -51,13 +52,15 @@ func update(dt: float) -> void:
 		"move":
 			ok = p.distance > 4.0
 		"load2":
-			ok = p.carrier.total_items() >= 2
+			ok = not p.carrier.baskets[0].is_empty() and not p.carrier.baskets[1].is_empty()
 		"delivered":
 			ok = _flags.has("delivered")
 		"ran":
 			ok = p.run_time > 1.5 or _flags.has("spill")
 		"braced":
 			ok = p.brace_time > 1.5
+		"shifted":
+			ok = _flags.has("shifted")
 	if ok:
 		step += 1
 		Audio.play("order", 0.0, -4.0)

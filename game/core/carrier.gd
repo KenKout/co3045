@@ -139,6 +139,14 @@ func shift_item(from: int) -> String:
 	return id
 
 
+## Pole moved to the other shoulder: the baskets (and their swing) trade places.
+func swap_baskets() -> void:
+	baskets = [baskets[BACK], baskets[FRONT]]
+	var s0 := swings[0]
+	swings[0] = swings[1]
+	swings[1] = s0
+
+
 func remove_item(id: String) -> bool:
 	for i in 2:
 		var idx: int = baskets[i].find(id)

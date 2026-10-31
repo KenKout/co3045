@@ -103,6 +103,25 @@ func _run() -> void:
 	v.start_shift()
 	await _frames(int(Balance.SHIFT_TIME * 60) + 10)
 	check(v.carrier.baskets[0].size() == 1 and v.carrier.baskets[1].size() == 1, "Q moves one item to the front after %.1f s: %s" % [Balance.SHIFT_TIME, str(v.carrier.baskets)])
+	# C swaps shoulders; F lures nearby customers into ordering
+	v.carrier.baskets = [["dua"], ["dua", "trung"]]
+	v.refresh_basket_meshes()
+	v.start_swap()
+	await _frames(int(Balance.SWAP_TIME * 60) + 10)
+	check(v.carrier.baskets[0] == ["dua", "trung"] and v.carrier.baskets[1] == ["dua"], "C swaps the front and back baskets: %s" % str(v.carrier.baskets))
+	var near: Customer = null
+	for c in level.customers:
+		if not c.passerby and not c.has_order():
+			near = c
+			break
+	if near:
+		v.global_position = near.global_position + Vector3(2.0, 0, 0)
+		near.next_order_in = 60.0
+		await _frames(2)
+		v.start_call()
+		await _frames(6)
+		check(near.next_order_in <= Balance.CALL_ORDER_IN.y, "F (rao) makes a nearby idle customer order soon (%.1f s)" % near.next_order_in)
+		check(v.call_cooldown > 0.0, "crying out has a cooldown")
 	print("hazard test: %s" % ("PASS" if fails == 0 else "FAIL"))
 	get_tree().quit(1 if fails > 0 else 0)
 

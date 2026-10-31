@@ -103,6 +103,14 @@ func _build_cradle(h: Node3D) -> void:
 	holders.append(holder)
 
 
+## Woven lids on both baskets (nap_thung upgrade), hinged open at the back.
+func add_lids() -> void:
+	for h in hangers:
+		var lid := Mat.cyl(BASKET_TOP_R * 0.8, BASKET_TOP_R + 0.02, 0.05, WEAVE_DARK, Vector3(0, -ROPE_VIS + 0.03, 0), 14)
+		lid.rotation.x = -0.25
+		h.add_child(lid)
+
+
 ## Bends the pole: `sag` metres of droop at each end (from the load), plus `tilt_kg`
 ## imbalance which makes the heavier end droop more.
 func bend(sag: float, tilt := 0.0) -> void:

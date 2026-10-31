@@ -131,7 +131,8 @@ func _show_howto() -> void:
 	_open_side("Cách chơi")
 	var rows := [
 		["Mục tiêu", "Giao đủ đơn để kiếm chỉ tiêu tiền trước khi hết ca. Càng giao nhanh, khách trả càng nhiều."],
-		["Gánh hàng", "Ở sạp, E bỏ hàng vào thúng trước, R vào thúng sau. Hai thúng lệch cân thì thúng nhẹ dễ đổ hơn. Đứng lại bấm Q để chuyển một món từ thúng nặng sang thúng nhẹ (mất 0,6 giây, thúng hơi lắc). Thúng lắc theo mọi cú tăng tốc, phanh và rẽ."],
+		["Gánh hàng", "Ở sạp, E bỏ hàng vào thúng trước, R vào thúng sau. Hai thúng lệch cân thì thúng nhẹ dễ đổ hơn. Đứng lại bấm Q để chuyển một món từ thúng nặng sang thúng nhẹ (mất 0,6 giây, thúng hơi lắc). Bấm C để đổi đòn sang vai kia: thúng trước và thúng sau đổi chỗ. Thúng lắc theo mọi cú tăng tốc, phanh và rẽ."],
+		["Rao hàng", "Bấm F để rao: khách gần đó (9 m) sẽ gọi hàng ngay. Nhưng dân phòng trong 12 m cũng nghe thấy và tới xem. Rao xong phải chờ 8 giây mới rao tiếp."],
 		["Đổ hàng", "Khi góc lắc vượt vạch đỏ, món dễ vỡ nhất văng ra. Chè %d°, trứng %d°, bánh mì %d°. Giữ Space để thúng hết lắc." % [Balance.ITEMS["che"]["spill_deg"], Balance.ITEMS["trung"]["spill_deg"], Balance.ITEMS["banh_mi"]["spill_deg"]]],
 		["Xóm trọ", "Mỗi ngày bán một ca. Sáng ra cổng xóm chọn khu; tối về mua đồ ở Tiệm Cô Tư rồi ngủ trên chõng tre. Tủ đồ mở hồ sơ, thống kê và huy hiệu."],
 		["Thời tiết, chó", "Mưa có gió giật làm thúng lắc nhưng khách trả thêm. Bảng tin trong xóm báo trước thời tiết ngày mai. Chó hẻm ngủ: đi rón rén (giữ Space) qua thì không sao, chạy qua là bị rượt, và tiếng sủa gọi dân phòng tới."],

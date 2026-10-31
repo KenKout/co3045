@@ -201,10 +201,10 @@ func _update_search(dt: float) -> void:
 
 ## A dog barked at `pos`: a patrol on its round (or merely suspicious) walks over to look.
 ## Returns true if this patrol reacts.
-func hear(pos: Vector3) -> bool:
+func hear(pos: Vector3, radius := Balance.DOG_BARK_HEAR) -> bool:
 	if fsm.current != &"patrol" and fsm.current != &"suspicious":
 		return false
-	if _flat(pos - global_position).length() > Balance.DOG_BARK_HEAR:
+	if _flat(pos - global_position).length() > radius:
 		return false
 	last_known = pos
 	fsm.go(&"search")

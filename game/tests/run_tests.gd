@@ -168,11 +168,12 @@ func test_perks() -> void:
 	check(approx(base.damping, Balance.DAMPING, 0.0001) and base.capacity == Balance.BASKET_CAPACITY, "no upgrades = base stats")
 	var p := Perks.from_tiers({"don_ganh": 2, "nap_thung": 9, "thung_lon": 1, "unknown": 3})
 	check(approx(p.damping, Balance.DAMPING + 0.6, 0.0001), "two tiers of đòn gánh add 0.6 damping")
-	check(approx(p.spill_bonus_deg, 4.0, 0.0001), "tiers are clamped to the upgrade's max")
+	check(approx(p.spill_bonus_deg, 8.0, 0.0001), "tiers are clamped to the upgrade's max")
+	check(approx(p.lid_delay, Balance.LID_DELAY, 0.0001) and approx(base.lid_delay, 0.0, 0.0001), "lids cost time per load / delivery")
 	var c := Carrier.new()
 	c.set_perks(p)
 	c.baskets = [["che"], ["che"]]
-	check(approx(c.threshold_deg(0), 35.0, 0.01) and approx(c.swings[0].damping, Balance.DAMPING + 0.6, 0.0001), "carrier uses upgraded spill angle and damping")
+	check(approx(c.threshold_deg(0), 39.0, 0.01) and approx(c.swings[0].damping, Balance.DAMPING + 0.6, 0.0001), "carrier uses upgraded spill angle and damping")
 	c.clear()
 	for _i in 8:
 		c.add_item("banh_mi")

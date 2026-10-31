@@ -8,6 +8,10 @@ signal interact_pressed(player: Player)
 signal load_back_pressed(player: Player)
 ## Q finished: move one item from basket `from` to the other.
 signal shift_requested(player: Player, from: int)
+## F: cry out the goods (rao hàng).
+signal call_requested(player: Player)
+## C finished: swap the pole to the other shoulder.
+signal swap_requested(player: Player)
 
 const NET_SEND_HZ := 30.0
 const INTERP_DELAY := 0.1
@@ -101,6 +105,8 @@ func _build_model() -> void:
 	_model.add_child(_pole)
 	_ropes = _pole.hangers
 	_basket_items = _pole.holders
+	if level.perks.lid_delay > 0.0:
+		_pole.add_lids()
 	_label = Mat.label3d(display_name, 40, c.lightened(0.35))
 	_label.position = Vector3(0, 2.05, 0)
 	add_child(_label)
@@ -210,12 +216,41 @@ func _simulate(dt: float) -> void:
 			load_back_pressed.emit(self)
 		if Input.is_action_just_pressed("shift_goods") and shifting <= 0.0:
 			start_shift()
+		if Input.is_action_just_pressed("call_out"):
+			start_call()
+		if Input.is_action_just_pressed("swap_shoulder") and shifting <= 0.0:
+			start_swap()
+	call_cooldown = maxf(0.0, call_cooldown - dt)
 	_step_shift(dt)
 
 
-## Seconds left of a Q item move (> 0 while the vendor rearranges the baskets).
+## Seconds left of a Q item move or C shoulder swap (> 0 while rearranging).
 var shifting := 0.0
-var _shift_from := -1
+var _shift_from := -1  # basket to move from; -2 means a shoulder swap
+## Seconds until the vendor can cry out again.
+var call_cooldown := 0.0
+
+
+func start_call() -> void:
+	if call_cooldown > 0.0:
+		if level.hud:
+			level.hud.toast("Khản cổ rồi, chờ %d giây nữa" % int(ceil(call_cooldown)), Palette.INK_SOFT)
+		return
+	call_cooldown = Balance.CALL_COOLDOWN
+	_character.emote("emote-yes", 0.6)
+	call_requested.emit(self)
+
+
+func start_swap() -> void:
+	if carrier.total_items() == 0:
+		return
+	if _vel2.length() > Balance.SHIFT_MAX_SPEED:
+		if level.hud:
+			level.hud.toast("Đứng lại mới đổi vai được", Palette.INK_SOFT)
+		return
+	shifting = Balance.SWAP_TIME
+	_shift_from = -2
+	carrier.kick(Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * Balance.SWAP_KICK)
 
 
 ## Starts moving one item out of the heavier basket. Needs (nearly) standing still.
@@ -241,7 +276,10 @@ func _step_shift(dt: float) -> void:
 		shifting = 0.0  # walked off or got hit: cancelled
 		return
 	if shifting <= 0.0:
-		shift_requested.emit(self, _shift_from)
+		if _shift_from == -2:
+			swap_requested.emit(self)
+		elif _shift_from >= 0:
+			shift_requested.emit(self, _shift_from)
 
 
 func _on_spilled(basket: int, item_id: String, dir: Vector2) -> void:

@@ -51,6 +51,7 @@ Toàn bộ là bản thu thật hoặc nhạc do người soạn, tải bằng `
 | `signal.ogg` | [Interface Sounds](https://kenney.nl/assets/interface-sounds) | Kenney | CC0 1.0 |
 | `golden.ogg` | [Music Jingles](https://kenney.nl/assets/music-jingles) | Kenney | CC0 1.0 |
 | `coins.ogg` | [RPG Audio](https://kenney.nl/assets/rpg-audio) | Kenney | CC0 1.0 |
+| `call_bell.ogg` | [Ghanta, leather mallet](https://commons.wikimedia.org/wiki/File:274316_the-very-real-horst_ghanta-leather-mallet-2015-05-16.wav) | the_very_Real_Horst | CC0 1.0 |
 | `amb_rain.ogg` | [AMB Rain Loop 1](https://opengameart.org/content/amb-rain-loop-1) | Kresiek the Furry | CC0 1.0 |
 | `music_menu.ogg` | [Good morning, Saturday](https://opengameart.org/content/good-morning-saturday) | Haruta | CC0 1.0 |
 | `music_day.ogg` | [School day (Sun)](https://opengameart.org/content/school-day-rain-sun-loop) | Kiluaboy | CC0 1.0 |

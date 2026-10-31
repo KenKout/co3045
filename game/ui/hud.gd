@@ -205,7 +205,7 @@ func _ready() -> void:
 	ks.content_margin_top = 4
 	ks.content_margin_bottom = 6
 	keys.add_theme_stylebox_override("panel", ks)
-	keys.add_child(Palette.label("Shift chạy  ·  Space giữ thăng bằng  ·  E lấy / giao  ·  R vào thúng sau  ·  Q chuyển hàng  ·  Esc tạm dừng", 15, Palette.CREAM))
+	keys.add_child(Palette.label("Shift chạy  ·  Space thăng bằng  ·  E lấy / giao  ·  R thúng sau  ·  Q chuyển hàng  ·  C đổi vai  ·  F rao  ·  Esc dừng", 15, Palette.CREAM))
 	keys.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -286,7 +286,7 @@ func _process(dt: float) -> void:
 		_tilt.text = "Cân bằng" if absf(imb) < 0.05 else ("Lệch %s %.1f kg" % ["trước" if imb > 0 else "sau", absf(imb)])
 		var it: Dictionary = level.best_interaction(p) if level.accepting_input() else {}
 		if p.shifting > 0.0:
-			it = {"kind": "none", "text": "Đang chuyển hàng sang thúng kia..."}
+			it = {"kind": "none", "text": "Đang chuyển hàng sang thúng kia..." if p._shift_from >= 0 else ("Đang đổi vai..." if p._shift_from == -2 else "Mở nắp thúng...")}
 		elif it.is_empty() and absf(imb) >= 0.6 and p.carrier.shift_source() >= 0 and p.carrier.baskets[1 - p.carrier.shift_source()].size() < p.carrier.perks.capacity:
 			it = {"kind": "none", "text": "Q   Đứng lại, chuyển một món sang thúng nhẹ"}
 		_prompt.visible = not it.is_empty()

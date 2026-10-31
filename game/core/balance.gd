@@ -26,6 +26,21 @@ const POLE_HALF := 0.85
 const SHIFT_TIME := 0.6
 const SHIFT_MAX_SPEED := 0.6
 const SHIFT_KICK := 0.5
+## F (rao hàng): customers without an order within CALL_RADIUS m order within CALL_ORDER_IN s;
+## patrols on their round within CALL_HEAR m come to look. Cooldown CALL_COOLDOWN s.
+const CALL_RADIUS := 9.0
+const CALL_ORDER_IN := Vector2(0.4, 1.6)
+const CALL_HEAR := 12.0
+const CALL_COOLDOWN := 8.0
+## C (đổi vai): moving the pole to the other shoulder swaps front and back baskets.
+const SWAP_TIME := 0.45
+## With the lid upgrade, every load / delivery stops the vendor this long (opening the lid).
+const LID_DELAY := 0.25
+const SWAP_KICK := 0.7
+## Vendor cries, by the goods in the baskets (any for an empty pole).
+const CALLS := {"banh_mi": "Bánh mì nóng giòn đâyyy!", "trung": "Ai hột vịt lộn hônnn!", "che": "Chè ba màu đâyyy!",
+	"dua": "Dừa tươi mát lạnh đâyyy!", "pho": "Phở nóng đâyyy!", "nuoc_mia": "Nước mía mát rượi đâyyy!",
+	"": "Hàng ngon đâyyy, mua đi bà con ơi!"}
 const ROPE_LENGTH := 0.6
 const DAMPING := 1.9
 const BRACE_DAMPING := 5.0
@@ -131,7 +146,7 @@ const VIP_PATIENCE := 0.6
 ## Upgrades bought with the wallet. Each tier adds per_tier to one Perks stat.
 const UPGRADES := {
 	"don_ganh": {"name": "Đòn gánh tre già", "desc": "Thúng hết lắc nhanh hơn (damping +0,3 mỗi cấp).", "stat": "damping", "per_tier": 0.3, "costs": [120, 280]},
-	"nap_thung": {"name": "Thúng có nắp", "desc": "Hàng khó văng hơn (góc đổ +2° mỗi cấp).", "stat": "spill_bonus_deg", "per_tier": 2.0, "costs": [150, 320]},
+	"nap_thung": {"name": "Thúng có nắp", "desc": "Hàng khó văng hơn (góc đổ +4° mỗi cấp), nhưng mỗi lần lấy hay giao phải mở nắp (đứng lại 0,25 s).", "stat": "spill_bonus_deg", "per_tier": 4.0, "costs": [150, 320]},
 	"dep": {"name": "Dép tổ ong", "desc": "Đi và chạy nhanh hơn 8%.", "stat": "speed_mult", "per_tier": 0.08, "costs": [140]},
 	"thung_lon": {"name": "Thúng mây lớn", "desc": "Mỗi thúng chứa 4 món thay vì 3.", "stat": "capacity", "per_tier": 1, "costs": [300]},
 	"loa": {"name": "Cái loa rao hàng", "desc": "Khách chờ lâu hơn 12% mỗi cấp.", "stat": "patience_mult", "per_tier": 0.12, "costs": [120, 260]},

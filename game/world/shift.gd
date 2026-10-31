@@ -8,7 +8,7 @@ var money := 0
 var target := 0
 var catches := 0
 var running := false
-var stats := {"orders": 0, "spilled": 0, "lost_orders": 0, "caught": 0, "trays": 0, "hits": 0, "bitten": 0, "burns": 0, "goods_cost": 0, "delivered": {}}
+var stats := {"orders": 0, "spilled": 0, "lost_orders": 0, "caught": 0, "trays": 0, "hits": 0, "bitten": 0, "burns": 0, "calls": 0, "goods_cost": 0, "delivered": {}}
 ## In-shift events (golden hour, VIP, shower): name -> seconds left. Mirrored on every peer.
 var events := {}
 var _event_plan: Array = []  # host: [time_left at which to start, event id]
