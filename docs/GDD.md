@@ -56,7 +56,7 @@ Một đến bốn người chơi vào vai người bán hàng rong ở Sài Gò
 ```mermaid
 flowchart LR
     A[Khách gọi đơn] --> B[Tới sạp, bấm E lấy hàng]
-    B --> C[Hàng vào thúng nhẹ hơn]
+    B --> C[Chọn thúng trước / sau,<br/>Q chuyển hàng cho cân]
     C --> D[Gánh qua phố:<br/>kiểm soát độ lắc,<br/>né xe máy, núp dân phòng]
     D -->|lắc vượt ngưỡng| E[Món dễ vỡ nhất văng ra]
     E --> B
@@ -83,7 +83,7 @@ Vòng lặp ngắn (một đơn) kéo dài 15–25 giây. Vòng lặp vừa là 
 
 ### 2.3 Hành động và luật
 
-- **Lấy hàng.** Đứng trong 2,3 m quanh sạp, bấm E: thêm 1 món của sạp đó vào thúng đang nhẹ hơn. Mỗi thúng chứa tối đa 3 món (4 với nâng cấp Thúng mây lớn). Mỗi món tính tiền vốn theo giá sạp (bảng 3.2); vốn trừ vào lãi cuối ca, nên hàng đổ là mất tiền thật.
+- **Lấy hàng.** Đứng trong 2,3 m quanh sạp, bấm E để bỏ 1 món vào thúng trước, R vào thúng sau (thúng đầy thì sang thúng kia). **Chuyển hàng:** đứng yên (dưới 0,6 m/s) bấm Q, sau 0,6 s món trên cùng của thúng nặng hơn sang thúng kia; lúc chuyển thúng bị giật 0,5 m/s, đi hoặc bị đụng thì huỷ. Mỗi thúng chứa tối đa 3 món (4 với nâng cấp Thúng mây lớn). Mỗi món tính tiền vốn theo giá sạp (bảng 3.2); vốn trừ vào lãi cuối ca, nên hàng đổ là mất tiền thật.
 - **Giao hàng.** Đứng trong 2,3 m quanh khách đang có đơn, bấm E: mọi món khớp đơn được lấy khỏi thúng. Đơn có thể giao nhiều lần; chỉ trả tiền khi đủ.
 - **Đổ hàng.** Mỗi thúng có ngưỡng = góc đổ của món dễ vỡ nhất trong thúng, trừ phạt lệch cân (mục 3.2). Khi góc lắc vượt ngưỡng: món dễ vỡ nhất văng ra thành vật thể vật lý, vận tốc góc của thúng giảm 50%, thúng được miễn đổ 0,5 s.
 - **Xe máy** (Phố Cổ). Bị xe đi nhanh hơn 1,5 m/s quẹt: bị đẩy văng, choáng 0,6 s, thúng nhận cú giật vận tốc nên thường đổ 1–2 món.
@@ -144,7 +144,7 @@ Di chuyển: vận tốc tiến tới vận tốc mong muốn với gia tốc gi
 | Phở (nóng) | 35 | 10 | 0,9 | 33° |
 | Nước mía (tan đá) | 18 | 4 | 0,5 | 39° |
 
-**Phạt lệch cân:** `ngưỡng_thúng = min(góc đổ các món) − 5° × |m_trước − m_sau|`. Hàng tự vào thúng nhẹ hơn, nhưng sau khi giao một phần thì đòn gánh có thể lệch. HUD hiện "Lệch trước 0,3 kg".
+**Phạt lệch cân:** `ngưỡng_thúng = min(góc đổ các món) − 5° × |m_trước − m_sau|`. Người chơi tự chọn thúng nên phải tự giữ cân; giao một phần hàng cũng làm đòn gánh lệch. HUD gợi ý phím Q khi lệch từ 0,6 kg. HUD hiện "Lệch trước 0,3 kg".
 
 **Kết quả mô phỏng** (`tests/balance_sim.gd`, đo đỉnh góc lắc sau khi thao tác bắt đầu, thúng không lệch cân):
 

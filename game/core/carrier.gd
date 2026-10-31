@@ -104,15 +104,39 @@ func can_add() -> bool:
 	return baskets[0].size() < perks.capacity or baskets[1].size() < perks.capacity
 
 
-## Goods go into the lighter basket to keep the pole level. Returns basket index or -1.
-func add_item(id: String) -> int:
-	var target := FRONT if basket_mass(FRONT) <= basket_mass(BACK) else BACK
+## Puts goods into `basket` (FRONT / BACK), or into the lighter one when -1. A full basket
+## overflows into the other. Returns the basket index used, or -1 if both are full.
+func add_item(id: String, basket := -1) -> int:
+	var target := basket
+	if target < 0:
+		target = FRONT if basket_mass(FRONT) <= basket_mass(BACK) else BACK
 	if baskets[target].size() >= perks.capacity:
 		target = 1 - target
 	if baskets[target].size() >= perks.capacity:
 		return -1
 	baskets[target].append(id)
 	return target
+
+
+## Basket that Q moves goods out of: the heavier one (front when level). -1 if empty.
+func shift_source() -> int:
+	if total_items() == 0:
+		return -1
+	var src := FRONT if basket_mass(FRONT) >= basket_mass(BACK) else BACK
+	if baskets[src].is_empty():
+		src = 1 - src
+	return src
+
+
+## Moves the top (last loaded) item of `from` into the other basket. Returns the item id
+## or "" when there is nothing to move or no room.
+func shift_item(from: int) -> String:
+	var to := 1 - from
+	if from < 0 or baskets[from].is_empty() or baskets[to].size() >= perks.capacity:
+		return ""
+	var id: String = baskets[from].pop_back()
+	baskets[to].append(id)
+	return id
 
 
 func remove_item(id: String) -> bool:

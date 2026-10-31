@@ -2,7 +2,7 @@ extends Node
 ## Integration test for phase 3 hazards on real levels:
 ##  - Hẻm Sâu: a vendor tiptoeing (bracing) past a sleeping dog leaves it asleep; running past
 ##    wakes it, it barks, and the patrol within earshot leaves its round to search.
-##  - Ngã Tư: on red, bikes stop before the crossings.
+##  - Ngã Tư: on red, bikes stop before the crossings; R loads the back basket, Q moves goods.
 ## Run: godot --headless res://tests/hazard_test.tscn -- --save=<tmp>
 
 var fails := 0
@@ -89,6 +89,20 @@ func _run() -> void:
 		if b.speed > 2.0:
 			moving += 1
 	check(moving >= hz.bikes.size() / 2, "on green they drive off again (%d moving)" % moving)
+	# R at a stall loads into the back basket; Q (standing still) moves one item across
+	var v: Player = level.get_player(1)
+	v.bot = null
+	v.carrier.clear()
+	var stall: Node3D = level.stalls[0]
+	v.global_position = stall.global_position + Vector3(0, 0, 1.2)
+	await _frames(3)
+	level._on_load_back_pressed(v)
+	level._on_load_back_pressed(v)
+	await _frames(3)
+	check(v.carrier.baskets[1].size() == 2 and v.carrier.baskets[0].is_empty(), "R loads into the back basket: %s" % str(v.carrier.baskets))
+	v.start_shift()
+	await _frames(int(Balance.SHIFT_TIME * 60) + 10)
+	check(v.carrier.baskets[0].size() == 1 and v.carrier.baskets[1].size() == 1, "Q moves one item to the front after %.1f s: %s" % [Balance.SHIFT_TIME, str(v.carrier.baskets)])
 	print("hazard test: %s" % ("PASS" if fails == 0 else "FAIL"))
 	get_tree().quit(1 if fails > 0 else 0)
 

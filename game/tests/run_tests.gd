@@ -21,6 +21,7 @@ func _init() -> void:
 	test_profile()
 	test_hub_map()
 	test_weather_and_goods()
+	test_basket_choice()
 	test_levels_well_formed()
 	test_levels_reachable()
 	test_state_machine()
@@ -211,6 +212,17 @@ func test_profile() -> void:
 	var old := {"stats": {"orders": 3}, "levels": {}}
 	Profile.record_shift(old, entry)
 	check(int(old["stats"]["shifts"]) == 1 and int(old["stats"]["orders"]) == 12, "old profiles missing counters still record")
+
+
+func test_basket_choice() -> void:
+	var c := Carrier.new()
+	check(c.add_item("dua", Carrier.BACK) == Carrier.BACK and c.add_item("banh_mi", Carrier.BACK) == Carrier.BACK, "R loads into the back basket even when it is heavier")
+	check(c.add_item("trung", Carrier.FRONT) == Carrier.FRONT, "E loads into the front basket")
+	check(c.shift_source() == Carrier.BACK, "Q moves goods out of the heavier basket")
+	check(c.shift_item(Carrier.BACK) == "banh_mi" and c.baskets[0] == ["trung", "banh_mi"], "Q moves the top (last loaded) item across")
+	c.perks.capacity = 2
+	check(c.shift_item(Carrier.BACK) == "", "Q does nothing when the other basket is full")
+	check(c.add_item("che", Carrier.FRONT) == Carrier.BACK, "a full basket overflows into the other one")
 
 
 func test_weather_and_goods() -> void:

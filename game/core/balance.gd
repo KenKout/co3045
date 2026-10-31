@@ -21,6 +21,11 @@ const WALL_SOFTEN := 0.35
 
 # Shoulder pole and baskets
 const POLE_HALF := 0.85
+## Q (chuyển hàng): seconds standing still to move one item to the other basket, the
+## largest speed allowed while doing it, and the jolt it gives both baskets (m/s).
+const SHIFT_TIME := 0.6
+const SHIFT_MAX_SPEED := 0.6
+const SHIFT_KICK := 0.5
 const ROPE_LENGTH := 0.6
 const DAMPING := 1.9
 const BRACE_DAMPING := 5.0

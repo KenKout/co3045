@@ -281,6 +281,8 @@ func _spawn_players() -> void:
 		p.position = pts[int(info["slot"]) % pts.size()]
 		entities.add_child(p)
 		p.interact_pressed.connect(_on_interact_pressed)
+		p.load_back_pressed.connect(_on_load_back_pressed)
+		p.shift_requested.connect(_on_shift_requested)
 		players[id] = p
 
 
@@ -381,13 +383,39 @@ func _on_interact_pressed(p: Player) -> void:
 	var it := best_interaction(p)
 	match it.get("kind", ""):
 		"load":
-			_req_load.rpc_id(1, it["index"])
+			# players choose: E front, R back. The bot lets the pole balance itself.
+			_req_load.rpc_id(1, it["index"], -1 if p.bot else Carrier.FRONT)
 		"deliver":
 			shift.request_deliver(it["index"])
 		"tray":
 			hazards.request_tray()
 		"full":
 			Audio.play("bonk", 0.0, -8.0)
+
+
+## R: at a stall, load into the back basket.
+func _on_load_back_pressed(p: Player) -> void:
+	var it := best_interaction(p)
+	if it.get("kind", "") == "load":
+		_req_load.rpc_id(1, it["index"], Carrier.BACK)
+	elif it.get("kind", "") == "full":
+		Audio.play("bonk", 0.0, -8.0)
+
+
+func _on_shift_requested(_p: Player, from: int) -> void:
+	_req_shift.rpc_id(1, from)
+
+
+@rpc("any_peer", "call_local", "reliable")
+func _req_shift(from: int) -> void:
+	if not multiplayer.is_server():
+		return
+	var p: Player = players.get(_sender())
+	if p == null or from < 0 or from > 1:
+		return
+	if p.carrier.shift_item(from) != "":
+		broadcast_inventory(p)
+		_fx.rpc("hide", p.global_position + Vector3(0, 1.6, 0), "Trước → Sau" if from == Carrier.FRONT else "Sau → Trước", Palette.CREAM, p.peer_id)
 
 
 ## Owner detected a spill in its own carrier (already removed locally).
@@ -405,7 +433,7 @@ func _sender() -> int:
 
 
 @rpc("any_peer", "call_local", "reliable")
-func _req_load(stall_index: int) -> void:
+func _req_load(stall_index: int, basket: int) -> void:
 	if not multiplayer.is_server() or not shift.is_running():
 		return
 	var sid := _sender()
@@ -415,7 +443,7 @@ func _req_load(stall_index: int) -> void:
 	var s := stalls[stall_index]
 	if _dist2d(p.global_position, s.global_position) > Balance.INTERACT_RADIUS + 0.8:
 		return
-	if p.carrier.add_item(s.item_id) >= 0:
+	if p.carrier.add_item(s.item_id, clampi(basket, -1, 1)) >= 0:
 		shift.stats["goods_cost"] += Balance.item_cost(s.item_id)
 		broadcast_inventory(p)
 		_fx.rpc("pickup", s.global_position + Vector3(0, 1.5, 0), "+1 " + Balance.item_name(s.item_id), Palette.CREAM, sid)

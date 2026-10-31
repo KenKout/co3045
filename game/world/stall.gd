@@ -1,6 +1,6 @@
 class_name Stall
 extends StaticBody3D
-## Supply stall: pressing interact nearby adds one item to the player's lighter basket.
+## Supply stall: E nearby loads one item into the front basket, R into the back one.
 
 const AWNING := {"banh_mi": Color("e76f51"), "trung": Color("2a9d8f"), "che": Color("8e6cc0"), "mam": Color("c0392b"),
 	"dua": Color("4e8a4a"), "pho": Color("b23a2b"), "nuoc_mia": Color("7ab547")}
@@ -114,4 +114,4 @@ func _ready() -> void:
 
 
 func prompt() -> String:
-	return "Lấy %s" % Balance.item_name(item_id)
+	return "Lấy %s:  E thúng trước  ·  R thúng sau" % Balance.item_name(item_id)

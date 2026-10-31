@@ -4,6 +4,10 @@ extends CharacterBody3D
 ## basket swing; other peers interpolate the replicated state.
 
 signal interact_pressed(player: Player)
+## R: load into the back basket (at a stall).
+signal load_back_pressed(player: Player)
+## Q finished: move one item from basket `from` to the other.
+signal shift_requested(player: Player, from: int)
 
 const NET_SEND_HZ := 30.0
 const INTERP_DELAY := 0.1
@@ -33,7 +37,7 @@ var _snapshots: Array = []  # [time, pos, yaw, tf, tb, flags]
 var _bob := 0.0
 
 var _model: Node3D
-var _pole: Node3D
+var _pole: PoleRig
 var _ropes: Array[Node3D] = []
 var _basket_items: Array[Node3D] = []
 var _label: Label3D
@@ -94,31 +98,11 @@ func _build_model() -> void:
 	ring.material_override = Mat.flat(c, 0.6)
 	add_child(ring)
 	# shoulder pole along the facing axis (-Z)
-	_pole = Node3D.new()
+	_pole = PoleRig.new(Balance.POLE_HALF)
 	_pole.position = Vector3(0.24, SHOULDER_Y, 0)
 	_model.add_child(_pole)
-	var pole_mesh := Mat.cyl(0.035, 0.035, Balance.POLE_HALF * 2.0 + 0.16, Color("c8a165"), Vector3.ZERO, 6)
-	pole_mesh.rotation.x = PI / 2
-	_pole.add_child(pole_mesh)
-	for i in 2:
-		var rope := Node3D.new()
-		rope.position = Vector3(0, 0, -Balance.POLE_HALF if i == Carrier.FRONT else Balance.POLE_HALF)
-		_pole.add_child(rope)
-		var L := Balance.ROPE_LENGTH * 0.85
-		for a in 3:
-			var ang := TAU * a / 3.0
-			var foot := Vector3(cos(ang) * 0.19, -L, sin(ang) * 0.19)
-			var strand := Mat.cyl(0.008, 0.008, foot.length(), Color("5a4232"), foot / 2.0, 4)
-			strand.basis = Basis(Quaternion(Vector3.DOWN, foot.normalized()))
-			rope.add_child(strand)
-		var basket := Models.fitted("food-kit", "steamer", 0.46)
-		basket.position = Vector3(0, -L - 0.2, 0)
-		rope.add_child(basket)
-		var items := Node3D.new()
-		items.position = Vector3(0, -L - 0.04, 0)
-		rope.add_child(items)
-		_basket_items.append(items)
-		_ropes.append(rope)
+	_ropes = _pole.hangers
+	_basket_items = _pole.holders
 	_label = Mat.label3d(display_name, 40, c.lightened(0.35))
 	_label.position = Vector3(0, 2.05, 0)
 	add_child(_label)
@@ -186,7 +170,7 @@ func _read_input() -> Dictionary:
 
 func _simulate(dt: float) -> void:
 	var cmd := {"dir": Vector2.ZERO, "run": false, "brace": false}
-	if level.accepting_input() and stunned <= 0.0:
+	if level.accepting_input() and stunned <= 0.0 and shifting <= 0.0:
 		cmd = _read_input()
 	stunned = maxf(0.0, stunned - dt)
 	var dir: Vector2 = cmd["dir"]
@@ -213,8 +197,45 @@ func _simulate(dt: float) -> void:
 		run_time += dt
 	if carrier.bracing and dir.length() > 0.1:
 		brace_time += dt
-	if not bot and Input.is_action_just_pressed("interact") and level.accepting_input():
-		interact_pressed.emit(self)
+	if not bot and level.accepting_input():
+		if Input.is_action_just_pressed("interact"):
+			interact_pressed.emit(self)
+		if Input.is_action_just_pressed("load_back"):
+			load_back_pressed.emit(self)
+		if Input.is_action_just_pressed("shift_goods") and shifting <= 0.0:
+			start_shift()
+	_step_shift(dt)
+
+
+## Seconds left of a Q item move (> 0 while the vendor rearranges the baskets).
+var shifting := 0.0
+var _shift_from := -1
+
+
+## Starts moving one item out of the heavier basket. Needs (nearly) standing still.
+func start_shift() -> void:
+	var src := carrier.shift_source()
+	if src < 0 or carrier.baskets[1 - src].size() >= carrier.perks.capacity:
+		return
+	if _vel2.length() > Balance.SHIFT_MAX_SPEED:
+		if level.hud:
+			level.hud.toast("Đứng lại mới chuyển hàng được", Palette.INK_SOFT)
+		return
+	shifting = Balance.SHIFT_TIME
+	_shift_from = src
+	_character.emote("pick-up", Balance.SHIFT_TIME)
+	carrier.kick(Vector2(randf_range(-1, 1), randf_range(-1, 1)).normalized() * Balance.SHIFT_KICK)
+
+
+func _step_shift(dt: float) -> void:
+	if shifting <= 0.0:
+		return
+	shifting -= dt
+	if _vel2.length() > Balance.SHIFT_MAX_SPEED * 1.5 or stunned > 0.0:
+		shifting = 0.0  # walked off or got hit: cancelled
+		return
+	if shifting <= 0.0:
+		shift_requested.emit(self, _shift_from)
 
 
 func _on_spilled(basket: int, item_id: String, dir: Vector2) -> void:
@@ -269,15 +290,16 @@ func _update_visuals(dt: float) -> void:
 	_bob += dt * (6.0 + speed * 2.2)
 	# the pole bounces with each step
 	_pole.position.y = SHOULDER_Y + absf(sin(_bob)) * minf(speed, 4.0) * 0.012
-	# Pole tilts toward the heavier basket.
-	_pole.rotation.x = clampf(carrier.imbalance_kg() * 0.08, -0.25, 0.25)
+	# The bamboo bends under the load, more on the heavier side.
+	var load_kg := carrier.basket_mass(Carrier.FRONT) + carrier.basket_mass(Carrier.BACK)
+	_pole.bend(minf(load_kg * 0.012, 0.07), clampf(carrier.imbalance_kg() * 0.02, -0.06, 0.06))
 	var inv := _model.global_transform.basis.orthonormalized().inverse()
 	for i in 2:
 		var th: Vector2 = carrier.swings[i].theta
 		var dir := Vector3(sin(th.x), 0.0, sin(th.y))
 		dir.y = -sqrt(maxf(0.05, 1.0 - dir.x * dir.x - dir.z * dir.z))
 		var local_dir := (inv * dir).normalized()
-		_ropes[i].basis = Basis(Quaternion(Vector3.DOWN, local_dir)) * Basis(Vector3.RIGHT, -_pole.rotation.x)
+		_ropes[i].basis = Basis(Quaternion(Vector3.DOWN, local_dir))
 	_character.visible = stunned <= 0.0 or fmod(Time.get_ticks_msec() / 90.0, 2.0) < 1.0
 	_character.locomote(speed, dt)
 	_label.text = display_name + (" · đang núp" if hidden_in_awning else "")

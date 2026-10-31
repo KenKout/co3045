@@ -205,7 +205,7 @@ func _ready() -> void:
 	ks.content_margin_top = 4
 	ks.content_margin_bottom = 6
 	keys.add_theme_stylebox_override("panel", ks)
-	keys.add_child(Palette.label("Shift chạy  ·  Space giữ thăng bằng  ·  E lấy / giao  ·  Esc tạm dừng", 15, Palette.CREAM))
+	keys.add_child(Palette.label("Shift chạy  ·  Space giữ thăng bằng  ·  E lấy / giao  ·  R vào thúng sau  ·  Q chuyển hàng  ·  Esc tạm dừng", 15, Palette.CREAM))
 	keys.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -285,9 +285,14 @@ func _process(dt: float) -> void:
 		var imb := p.carrier.imbalance_kg()
 		_tilt.text = "Cân bằng" if absf(imb) < 0.05 else ("Lệch %s %.1f kg" % ["trước" if imb > 0 else "sau", absf(imb)])
 		var it: Dictionary = level.best_interaction(p) if level.accepting_input() else {}
+		if p.shifting > 0.0:
+			it = {"kind": "none", "text": "Đang chuyển hàng sang thúng kia..."}
+		elif it.is_empty() and absf(imb) >= 0.6 and p.carrier.shift_source() >= 0 and p.carrier.baskets[1 - p.carrier.shift_source()].size() < p.carrier.perks.capacity:
+			it = {"kind": "none", "text": "Q   Đứng lại, chuyển một món sang thúng nhẹ"}
 		_prompt.visible = not it.is_empty()
 		if _prompt.visible:
-			_prompt_label.text = ("E   " + it["text"]) if it["kind"] not in ["full", "none"] else it["text"]
+			var ptxt: String = it["text"]
+			_prompt_label.text = ptxt if (it["kind"] in ["full", "none"] or ptxt.begins_with("Lấy")) else "E   " + ptxt
 		_hidden_chip.visible = p.hidden_in_awning and not level.cfg["patrols"].is_empty()
 		var ratio := p.carrier.max_ratio()
 		_danger = maxf(_danger - dt * 2.0, clampf((ratio - 0.7) / 0.3, 0.0, 1.0) * 0.7)

@@ -46,11 +46,11 @@ func _register_inputs() -> void:
 	var keys := {
 		"move_up": [KEY_W, KEY_UP], "move_down": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
-		"run": [KEY_SHIFT], "brace": [KEY_SPACE], "interact": [KEY_E, KEY_ENTER],
+		"run": [KEY_SHIFT], "brace": [KEY_SPACE], "interact": [KEY_E, KEY_ENTER], "load_back": [KEY_R], "shift_goods": [KEY_Q],
 		"pause": [KEY_ESCAPE, KEY_P],
 	}
 	var pads := {
-		"interact": [JOY_BUTTON_A], "brace": [JOY_BUTTON_B], "run": [JOY_BUTTON_RIGHT_SHOULDER],
+		"interact": [JOY_BUTTON_A], "brace": [JOY_BUTTON_B], "load_back": [JOY_BUTTON_X], "shift_goods": [JOY_BUTTON_Y], "run": [JOY_BUTTON_RIGHT_SHOULDER],
 		"pause": [JOY_BUTTON_START],
 	}
 	for action in keys:
