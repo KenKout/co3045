@@ -25,6 +25,7 @@ func _ready() -> void:
 		"bed": _bed()
 		"wardrobe": _wardrobe()
 		"board": _board()
+		"cau": _cau()
 
 
 func _collide(size: Vector3, pos: Vector3) -> void:
@@ -132,6 +133,28 @@ func _wardrobe() -> void:
 	_sign("Tủ đồ · Hồ sơ", 2.5, Color("6b4a33"))
 
 
+## A chalk circle on the ground with a cầu lying in it. Not solid: you walk into the circle.
+func _cau() -> void:
+	var ring := MeshInstance3D.new()
+	var t := TorusMesh.new()
+	t.inner_radius = 0.85
+	t.outer_radius = 0.95
+	t.rings = 32
+	t.ring_segments = 4
+	ring.mesh = t
+	ring.scale = Vector3(1, 0.05, 1)
+	ring.position.y = 0.02
+	ring.material_override = Mat.flat(Color("f2ead8"))
+	add_child(ring)
+	add_child(Mat.cyl(0.07, 0.07, 0.05, Palette.INK, Vector3(0, 0.03, 0), 8))
+	var cols := [Palette.TERRACOTTA, Palette.TURMERIC, Palette.LEAF, Color("3d5a80")]
+	for k in 4:
+		var f := Mat.box(Vector3(0.03, 0.22, 0.06), cols[k], Vector3(0, 0.16, 0))
+		f.rotation = Vector3(0.35 * cos(k * PI / 2), k * PI / 2, 0.35 * sin(k * PI / 2))
+		add_child(f)
+	_sign("Đá cầu", 1.2, Palette.LEAF)
+
+
 func _board() -> void:
 	var wood := Color("6b4a33")
 	for dx in [-0.75, 0.75]:
@@ -162,4 +185,6 @@ func prompt(is_host: bool, phase: String) -> String:
 			return "Mở hồ sơ"
 		"board":
 			return "Xem bảng tin"
+		"cau":
+			return "Đá cầu"
 	return ""

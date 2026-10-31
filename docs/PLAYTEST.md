@@ -23,6 +23,8 @@ Giới hạn: bot không phải người. Nó cho biết luật có chạy và s
 
 ## B. Playtest với người ngoài nhóm (cần điền)
 
+Phiếu cho từng người chơi: [PLAYTEST_FORM.md](PLAYTEST_FORM.md).
+
 ### Kịch bản buổi test (đề xuất)
 
 1. Không giải thích gì. Đưa bản build, quan sát người chơi từ menu.

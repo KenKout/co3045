@@ -63,6 +63,9 @@ Quy định môn học: mọi thay đổi so với GDD trong A02 phải được
 | 2026-10-31 | Nội dung | Hàng xóm đứng làm cảnh → **3 khách quen có tên (Bà Sáu, Chú Tư, Bé Na): ra phố mua món ruột, ♥ thân thiết, quà ở 3/6/10 ♥, boa ×1,3 từ 6 ♥, nói chuyện ở xóm** | Cần lý do để quay lại mỗi ngày ngoài tiền; khách có tên làm phố có hồn. Dùng lại khách, đơn và ví có sẵn | `run_tests: regulars_and_diary` |
 | 2026-10-31 | Nội dung | — → **nhật ký ngày**: câu tóm tắt hài từ chỉ số nổi bật nhất của ca, ở màn kết quả và bảng tin | Kể lại chuyện của ca để người chơi kể cho nhau nghe | như trên |
 | 2026-10-31 | Nội dung | — → **lễ hội mỗi tuần: Chợ Tết (dưa hấu 2,2 kg) và Tết Trung thu (bánh trung thu)**, sạp tạm, đèn lồng, khách đông hơn | Lịch ngày cần những ngày đặc biệt để chờ đợi. Ban đầu lễ 4 ngày một lần, quá dày nên mất cảm giác đặc biệt → 7 ngày | `run_tests: festivals` |
+| 2026-10-31 | Nội dung | — → **đá cầu ở xóm**: canh nhịp, thưởng 2k/cú (tối đa 60k) một lần mỗi ngày, huy hiệu "Chân dẻo" | Giữa các ca xóm chỉ có đi lại; một trò nhỏ tận dụng nút Space quen tay. Thưởng có trần để không thay được việc đi bán | `run_tests: da_cau`, `hub_test` |
+| 2026-10-31 | Kiểm thử | — → **phiếu chơi thử** `docs/PLAYTEST_FORM.md` | Chuẩn bị playtest người thật: danh sách hành vi cần quan sát (R, Q, C, F, núp, rón rén) và thang điểm 1–5 | |
+| 2026-10-31 | Kiểm thử | Bot không biết né dân phòng → **bot núp dưới mái hiên khi dân phòng gần (≤ 9,5 m) đang nhìn về phía nó hoặc đang nghi ngờ / đuổi nó** | Số liệu cân bằng Chợ Đêm trước đây vô nghĩa vì bot luôn bị bắt 3 lần. Chợ Đêm: bot giờ hết ca, 159–225k (chỉ tiêu 260k, người chơi núp giỏi hơn bot nên giữ). Hẻm Sâu vẫn quá khó với bot (bị chó sủa kéo dân phòng tới); chưa đổi chỉ tiêu, chờ playtest người thật. Đã thử cho bot tránh dân phòng đang tìm kiếm nhưng kết quả tệ hơn nên bỏ | bot `--solo=3`, `--solo=5` |
 
 ## Cần làm sau playtest người thật
 

@@ -22,7 +22,7 @@ Chạy từ thư mục gốc của repo. Cần `godot` 4.7.2 trên PATH (hoặc 
 | Tải lại âm thanh (CC0, cần ffmpeg) | `python3 game/tools/fetch_audio.py` |
 | Sinh lại texture / màu nhà | `python3 game/tools/gen_textures.py`, `recolor_buildings.py` |
 
-Tham số tự động hoá (đặt sau `--`): `--solo=<màn>`, `--host=<n>`, `--join=<ip>`, `--bot`, `--quit-after=<s>`, `--shot=<png>`, `--shot-at=<s>`, `--press=<action>@<s>`, `--time=<s>`, `--unlock-all`, `--max-upgrades`, `--hub`, `--save=<file>`, `--screen=levels|shop|profile|board|lobby|lobby-host|howto`, `--profile-tab=<0-2>`, `--weather=sun|hot|rain`, `--event=golden|vip|shower`, `--no-events`, `--festival=tet|trung_thu|none`, `--zoom=<k>`, `--debug`, `--botlog`. Xem `game/scenes/main.gd`.
+Tham số tự động hoá (đặt sau `--`): `--solo=<màn>`, `--host=<n>`, `--join=<ip>`, `--bot`, `--quit-after=<s>`, `--shot=<png>`, `--shot-at=<s>`, `--press=<action>@<s>`, `--time=<s>`, `--unlock-all`, `--max-upgrades`, `--hub`, `--save=<file>`, `--screen=levels|shop|profile|board|lobby|lobby-host|howto|cau`, `--profile-tab=<0-2>`, `--weather=sun|hot|rain`, `--event=golden|vip|shower`, `--no-events`, `--festival=tet|trung_thu|none`, `--zoom=<k>`, `--debug`, `--botlog`. Xem `game/scenes/main.gd`.
 
 Chụp màn hình khi không có màn hình thật:
 

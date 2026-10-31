@@ -302,7 +302,7 @@ Tem thử thách hiện trên thẻ chọn khu, trong menu tạm dừng và màn
 
 - *Nhân vật* (kiểu Stardew Valley, `core/player_look.gd`): khuôn mặt và kiểu tóc lấy từ 1 trong 11 nhân vật Kenney, trang phục từ 1 trong 11 nhân vật khác; đổi màu da (6), tóc (8), áo, quần, giày (12 màu mỗi thứ) và nón (5 màu hoặc không đội); nút Ngẫu nhiên; xem trước 3D xoay; tên. Mỗi đỉnh của model được phân loại một lần (da theo màu mặt, tóc, áo theo xương thân và tay, quần và giày theo xương chân) và shader `world/recolor.gdshader` đổi màu giữ nguyên độ sáng tối. Khách trên phố cũng dùng ngoại hình ngẫu nhiên nên đám đông đa dạng hơn. Ngoại hình gửi qua roster nên bạn bè thấy ngay, kể cả khi đổi trong xóm.
 - *Thống kê:* ca đã bán/thắng, đơn, số món mỗi loại, mâm cỗ, doanh thu mình giao, hàng đổ và tỉ lệ đổ, bị xe quẹt, bị bắt, quãng đường, thời gian chạy, thời gian chơi; mỗi khu: sao, doanh thu cao nhất, số ca. Host đếm phần của từng người trong ca (`Shift.pstats`), quãng đường do máy của người đó đo.
-- *Huy hiệu:* 16 huy hiệu có thanh tiến độ, ví dụ Mở hàng (đơn đầu tiên), Trăm ổ bánh mì, Tay vững (3 ca thắng không đổ), Chân cứng đá mềm (5 km), Ba sao Sài Gòn. Danh hiệu theo số huy hiệu: Người bán mới (0), quen mặt (3), Gánh hàng có tiếng (6), Huyền thoại vỉa hè (10).
+- *Huy hiệu:* 17 huy hiệu có thanh tiến độ, ví dụ Mở hàng (đơn đầu tiên), Trăm ổ bánh mì, Tay vững (3 ca thắng không đổ), Chân cứng đá mềm (5 km), Ba sao Sài Gòn. Danh hiệu theo số huy hiệu: Người bán mới (0), quen mặt (3), Gánh hàng có tiếng (6), Huyền thoại vỉa hè (10).
 
 ### 3.9 Món mới, thời tiết, sự kiện, chó hẻm, đèn giao thông
 
@@ -361,6 +361,10 @@ Lễ hội theo lịch ngày, mỗi tuần một lần, hai lễ xen kẽ: **Ch�
 | Trang trí | dây đèn màu và lồng đèn | lồng đèn treo (phát sáng ở màn đêm) |
 
 Ngày lễ: một sạp tạm bán món riêng mọc ở ô vỉa hè trống gần chỗ xuất phát nhất (cách ít nhất 3 ô, bốn phía đi được; `Levels.with_popup_stall`). Khách gọi đơn lại nhanh hơn (chờ ×0,65) và được mở thêm 1 đơn. Hẻm Nhà không có lễ hội. Cờ test `--festival=tet|trung_thu|none`.
+
+### 3.12 Đá cầu ở xóm
+
+Vòng phấn `Q` trong xóm mở trò đá cầu (`core/da_cau.gd`). Bấm để tung cầu, cầu bay lên rồi rơi xuống. Bấm Space hoặc E khi cầu đang rơi trong vùng xanh dưới chân (20% chiều cao) để đá tiếp. Đá sớm hoặc để cầu chạm đất là hết lượt. Mỗi cú đá, trọng lực tăng 6% nên cầu rơi nhanh dần. Lượt đầu tiên mỗi ngày của chủ phòng được hàng xóm thưởng 2k mỗi cú (tối đa 60k) vào ví. Kỷ lục cá nhân lưu trong hồ sơ, đạt 20 cú được huy hiệu "Chân dẻo".
 
 ---
 
@@ -792,7 +796,7 @@ Chi tiết ở [CREDITS.md](../CREDITS.md).
 | M10 | Bản build Windows và Linux, README, credits | Xong |
 | M11 | (sau A02) Ví, lịch ngày, tiền vốn hàng, 6 nâng cấp, 12 thử thách phụ (mục 3.7) | Xong |
 | M12 | (sau A02) Xóm trọ đi lại tự do, chơi được qua LAN; vòng lặp ngày sáng/tối, một ca mỗi ngày (mục 3.8) | Xong |
-| M13 | (sau A02) Hồ sơ cá nhân: nhân vật và nón, thống kê cả đời, 16 huy hiệu, danh hiệu (mục 3.8) | Xong |
+| M13 | (sau A02) Hồ sơ cá nhân: nhân vật và nón, thống kê cả đời, 17 huy hiệu, danh hiệu (mục 3.8) | Xong |
 | M14 | (sau A02) Dừa, phở, nước mía; thời tiết theo lịch; giờ vàng, khách sộp, mưa rào; chó hẻm gọi dân phòng; đèn giao thông; màn Ngã Tư và Hẻm Sâu (mục 3.9) | Xong |
 | M15 | (sau A02) Thay âm thanh tổng hợp bằng bản thu CC0 | Xong |
 

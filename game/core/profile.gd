@@ -26,6 +26,7 @@ const BADGES := [
 	{"id": "dua", "name": "Gánh dừa", "desc": "Giao 30 trái dừa", "stat": "delivered.dua", "n": 30},
 	{"id": "pho", "name": "Phở nóng đây", "desc": "Giao 30 tô phở", "stat": "delivered.pho", "n": 30},
 	{"id": "bitten", "name": "Kẻ thù của chó hẻm", "desc": "Bị chó đớp 5 lần", "stat": "bitten", "n": 5},
+	{"id": "cau", "name": "Chân dẻo", "desc": "Đá cầu 20 cú liên tiếp", "stat": "cau_best", "n": 20},
 	{"id": "stars_all", "name": "Ba sao Sài Gòn", "desc": "Đạt 3 sao ở mọi khu", "stat": "", "n": 0},
 ]
 

@@ -110,6 +110,13 @@ func _run() -> void:
 	Game.main.clear_screen()
 	await _frames(6)
 
+	p = await _put_next_to("cau")
+	Game.hub._on_interact_pressed(p)
+	await _frames(2)
+	check(Game.main.has_screen() and Game.main._current.get("game") is DaCau, "the chalk circle opens the đá cầu mini-game")
+	Game.main.clear_screen()
+	await _frames(6)
+
 	p = await _put_next_to("bed")
 	check(Game.hub.best_interaction(p).get("kind", "") == "bed", "standing at the cot offers sleep")
 	Game.hub._on_interact_pressed(p)

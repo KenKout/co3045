@@ -126,6 +126,7 @@ func _setup_automation() -> void:
 			"shop": Game.show_shop(Game.show_level_select)
 			"profile": Game.show_profile(Game.show_menu)
 			"board": Game.show_board(Game.show_menu)
+			"cau": show_screen(load("res://ui/da_cau_screen.gd").new())
 			"lobby": Game.show_lobby()
 			"howto": _current.call("_show_howto")
 			"lobby-host":

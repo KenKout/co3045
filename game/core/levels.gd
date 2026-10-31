@@ -187,7 +187,8 @@ static func count() -> int:
 
 ## Xóm trọ: the hub between shifts. Same tiles as levels plus fixtures (HUB_FIXTURES):
 ##   G gate to the streets   K Tiệm Cô Tư   B chõng tre (sleep)   P tủ đồ (profile)   N bảng tin
-const HUB_FIXTURES := {"G": "gate", "K": "shop", "B": "bed", "P": "wardrobe", "N": "board"}
+##   Q sân đá cầu (mini-game)
+const HUB_FIXTURES := {"G": "gate", "K": "shop", "B": "bed", "P": "wardrobe", "N": "board", "Q": "cau"}
 const HUB_MAP := [
 	"######################",
 	"#.T..T.....######.T..#",
@@ -195,7 +196,7 @@ const HUB_MAP := [
 	"#.K....H...######..N.#",
 	"#....................#",
 	"#..SS......L......T..#",
-	"#..SS................#",
+	"#..SS..........Q.....#",
 	"#.L......######..L...#",
 	"#.T......######.B.P..#",
 	"#........######......#",

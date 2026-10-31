@@ -25,6 +25,7 @@ func _init() -> void:
 	test_player_look()
 	test_regulars_and_diary()
 	test_festivals()
+	test_da_cau()
 	test_levels_well_formed()
 	test_levels_reachable()
 	test_state_machine()
@@ -218,6 +219,30 @@ func test_profile() -> void:
 	check(int(old["stats"]["shifts"]) == 1 and int(old["stats"]["orders"]) == 12, "old profiles missing counters still record")
 
 
+func test_da_cau() -> void:
+	var g := DaCau.new(3)
+	var kicks := 0
+	for _i in 2000:
+		g.step(1.0 / 60.0)
+		if g.over:
+			break
+		if g.height <= DaCau.ZONE * 0.7 and g.velocity < 0.0:
+			if g.kick():
+				kicks += 1
+		if kicks >= 25:
+			break
+	check(not g.over and g.kicks == 25, "kicking low in the zone keeps the cầu up (25 kicks)")
+	var early := DaCau.new(3)
+	for _i in 10:
+		early.step(1.0 / 60.0)
+	check(not early.kick() and early.over, "kicking while the cầu is still high is a miss")
+	var drop := DaCau.new(3)
+	for _i in 600:
+		drop.step(1.0 / 60.0)
+	check(drop.over and drop.reason.contains("rơi"), "a cầu left alone lands")
+	check(DaCau.reward(5) == 10 and DaCau.reward(100) == DaCau.REWARD_CAP, "reward 2k per kick, capped")
+
+
 func test_festivals() -> void:
 	var days := {}
 	for d in range(1, 41):
@@ -356,7 +381,7 @@ func test_hub_map() -> void:
 					reach = true
 			check(reach, "hub %s reachable from spawn" % Levels.HUB_FIXTURES[ch])
 	found.sort()
-	check(found == ["bed", "board", "gate", "shop", "wardrobe"], "hub has one of each fixture: %s" % str(found))
+	check(found == ["bed", "board", "cau", "gate", "shop", "wardrobe"], "hub has one of each fixture: %s" % str(found))
 
 
 # ---------------------------------------------------------------- levels

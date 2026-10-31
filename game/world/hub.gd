@@ -235,6 +235,8 @@ func _on_interact_pressed(p: Player) -> void:
 			Game.show_profile(Game.main.clear_screen)
 		"board":
 			Game.show_board(Game.main.clear_screen)
+		"cau":
+			Game.main.show_screen(load("res://ui/da_cau_screen.gd").new())
 		"talk":
 			var id: String = it["id"]
 			var r: Dictionary = Regulars.LIST[id]
