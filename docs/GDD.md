@@ -189,6 +189,8 @@ Nâng cấp cho phép chạy với chè, nhưng phanh gấp hoặc quay đầu k
 
 Chỉ tiêu và sao tính trên **doanh thu**. Tiền vào ví là **lãi** (mục 3.7).
 
+**Khách đi lại và người qua đường:** giữa hai đơn, khách đi dạo trên vỉa hè quanh chỗ của mình (bán kính 3 ô, 1,1 m/s, nghỉ 1,5–5 s mỗi chặng; không xuống lòng đường). Khi có đơn, khách đứng lại, quay về phía người bán gần nhất và chờ. Mỗi màn (trừ Hẻm Nhà) còn có thêm người qua đường, số lượng bằng 60% số chỗ khách. Họ đi rộng hơn (9 ô) và không bao giờ gọi đơn. Chỉ người đang chờ đơn mới chặn đường. Host di chuyển họ và gửi vị trí trong gói đồng bộ 20 Hz.
+
 ### 3.4 AI: xe máy
 
 Mỗi làn có 2 xe, chạy quanh vòng (ra khỏi bản đồ thì quay lại đầu kia). Hành vi "arrive" theo khoảng trống phía trước:
@@ -369,7 +371,7 @@ Mỗi ký tự là một ô 2 × 2 m. Bản đồ là dữ liệu (`core/levels.
 |---|---|---|---|
 | `#` | Nhà / tường | `.` | Vỉa hè |
 | `=` | Đường xe máy | `S` | Điểm xuất phát |
-| `C` | Khách | `a` `b` `c` | Sạp bánh mì / trứng / chè |
+| `C` | Chỗ của khách (khách đi dạo quanh đây) | `a` `b` `c` | Sạp bánh mì / trứng / chè |
 | `H` | Mái hiên (chỗ núp) | `T` `L` | Cây / cột đèn lồng |
 | `m` | Bàn mâm cỗ | `W` | Bàn tiệc cưới |
 | `d` `p` `n` | Sạp dừa / phở / nước mía | `g` | Chó hẻm nằm ngủ (đi qua được) |

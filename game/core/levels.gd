@@ -209,6 +209,11 @@ static func get_level(id: int) -> Dictionary:
 	return DATA[clampi(id, 0, DATA.size() - 1)]
 
 
+## Pedestrians (customers, passers-by) keep to the sidewalk: no roads, no dog beds.
+static func is_sidewalk(ch: String) -> bool:
+	return ch in [".", "S", "H", "C"]
+
+
 static func is_walkable(ch: String) -> bool:
 	return ch in [".", "S", "H", "=", "g"]
 

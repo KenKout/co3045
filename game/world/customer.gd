@@ -1,7 +1,9 @@
 class_name Customer
 extends StaticBody3D
-## A customer waiting at a fixed spot. Orders are assigned and validated by the host;
-## every peer mirrors the order for display.
+## A customer. Between orders it strolls the sidewalk around its home spot; with an order it
+## stops and waits. Passers-by (`passerby`) only stroll and never order. The host moves them
+## (walk_step) and replicates the pose; orders are assigned and validated by the host and
+## mirrored on every peer for display.
 
 var index := 0
 var order := {}  # item id -> remaining count
@@ -11,6 +13,21 @@ var patience_total := 1.0
 var next_order_in := 0.0  # host only
 var wedding := false  # the co-op drop-off table
 var vip := false  # "khách sộp" event: pays double, waits less
+var passerby := false  # never orders, just walks by
+var nav: GridNav  # sidewalk grid (Level.walk_nav)
+var level: Node
+
+var _yaw := 0.0
+var _home := Vector2i.ZERO
+var _cells: Array[Vector2i] = []
+var _path := PackedVector3Array()
+var _path_i := 0
+var _wait := 0.0
+var _blocked := 0.0
+var _walk_rng := RandomNumberGenerator.new()
+var _net_pos := Vector3.ZERO
+var _net_yaw := 0.0
+var _last_pos := Vector3.ZERO
 
 var _bubble: Label3D
 var _bar_bg: MeshInstance3D
@@ -24,14 +41,21 @@ var _t := 0.0
 var _react := 0.0
 
 
-func setup(i: int, pos: Vector3, rng: RandomNumberGenerator, is_wedding := false) -> void:
+func setup(i: int, pos: Vector3, rng: RandomNumberGenerator, is_wedding := false, is_passerby := false) -> void:
 	index = i
 	position = pos
 	wedding = is_wedding
-	name = "Customer%d" % i
+	passerby = is_passerby
+	name = ("Passerby%d" if passerby else "Customer%d") % i
 	set_meta("character", Models.CHARACTERS[rng.randi_range(0, Models.CHARACTERS.size() - 1)])
 	set_meta("sit", false)
-	rotation.y = PI + rng.randf_range(-0.7, 0.7)  # mostly facing the camera
+	_yaw = PI + rng.randf_range(-0.7, 0.7)  # mostly facing the camera
+	_walk_rng.seed = rng.randi()
+	_home = Levels.world_to_tile(pos)
+	_net_pos = pos
+	_net_yaw = _yaw
+	_last_pos = pos
+	_wait = _walk_rng.randf_range(0.0, Balance.STROLL_PAUSE.y)
 
 
 func _ready() -> void:
@@ -68,6 +92,7 @@ func _ready() -> void:
 	else:
 		_character = CharacterModel.new(get_meta("character"), 1.35)
 		_model.add_child(_character)
+		_model.rotation.y = _yaw
 		if get_meta("sit"):
 			var stool := Models.fitted("furniture-kit", "stoolBar", 0.36)
 			stool.position = Vector3(0, 0, 0.05)
@@ -145,8 +170,96 @@ func refresh() -> void:
 	_marker.material_override = Mat.flat(Color("ffd166") if vip else Palette.TURMERIC, 1.6 if vip else 1.2)
 
 
+# ---------------------------------------------------------------- strolling (host)
+func walk_step(dt: float) -> void:
+	if wedding or nav == null:
+		return
+	if has_order():
+		_path.clear()
+		_path_i = 0
+		_face_nearest_vendor(dt)
+		return
+	if _wait > 0.0:
+		_wait -= dt
+		return
+	if _path_i >= _path.size():
+		_pick_destination()
+		return
+	var to := _flat(_path[_path_i] - global_position)
+	if to.length() < 0.12:
+		_path_i += 1
+		if _path_i >= _path.size():
+			_wait = _walk_rng.randf_range(Balance.STROLL_PAUSE.x, Balance.STROLL_PAUSE.y)
+		return
+	var dir := to.normalized()
+	# step aside for vendors: wait, and pick another stroll if they keep standing there
+	for p in level.players_list():
+		if _flat(p.global_position - (global_position + dir * 0.6)).length() < 0.9:
+			_blocked += dt
+			if _blocked > 2.0:
+				_blocked = 0.0
+				_path.clear()
+				_path_i = 0
+			return
+	_blocked = 0.0
+	global_position += dir * minf(Balance.STROLL_SPEED * dt, to.length())
+	_turn_to(Locomotion.yaw_of(Vector2(dir.x, dir.z)), dt)
+
+
+func _pick_destination() -> void:
+	if _cells.is_empty():
+		_cells = nav.cells_near(nav.nearest_walkable(_home), Balance.STROLL_RADIUS * (3 if passerby else 1))
+		if _cells.is_empty():
+			_wait = 999.0
+			return
+	var target := _cells[_walk_rng.randi_range(0, _cells.size() - 1)]
+	_path = nav.path_world(global_position, Levels.tile_to_world(target.x, target.y))
+	_path_i = 1 if _path.size() > 1 else 0
+	if _path.is_empty():
+		_wait = 1.0
+
+
+func _face_nearest_vendor(dt: float) -> void:
+	var best := INF
+	var dir := Vector3.ZERO
+	for p in level.players_list():
+		var d := _flat(p.global_position - global_position)
+		if d.length() < minf(best, 7.0):
+			best = d.length()
+			dir = d
+	if dir.length() > 0.3:
+		_turn_to(Locomotion.yaw_of(Vector2(dir.x, dir.z)), dt)
+
+
+func _turn_to(want: float, dt: float) -> void:
+	_yaw += clampf(wrapf(want - _yaw, -PI, PI), -6.0 * dt, 6.0 * dt)
+
+
+static func _flat(v: Vector3) -> Vector3:
+	return Vector3(v.x, 0, v.z)
+
+
+func net_pose() -> Array:
+	return [global_position.x, global_position.z, _yaw]
+
+
+func set_net_pose(p: Vector3, y: float) -> void:
+	_net_pos = p
+	_net_yaw = y
+
+
 func _process(dt: float) -> void:
 	_t += dt
+	if not wedding and _character:
+		if not multiplayer.is_server():
+			global_position = global_position.lerp(_net_pos, minf(1.0, dt * 10.0))
+			_yaw = lerp_angle(_yaw, _net_yaw, minf(1.0, dt * 10.0))
+		_model.rotation.y = _yaw
+		var speed := _flat(global_position - _last_pos).length() / maxf(dt, 0.001)
+		_last_pos = global_position
+		_character.locomote(speed, dt)
+		# only a customer waiting with an order is solid; strollers and passers-by never block
+		collision_layer = MapBuilder.LAYER_WORLD if has_order() else 0
 	if has_order():
 		patience_left = maxf(0.0, patience_left - dt)
 		var f := patience_left / patience_total

@@ -17,6 +17,8 @@ var cfg := {}
 var rng := RandomNumberGenerator.new()
 var map: Array = []
 var nav := GridNav.new()
+## Sidewalk-only grid for customers and passers-by (no roads).
+var walk_nav := GridNav.new()
 var peer_ids: Array = []
 ## Upgrade effects for this shift, derived from the host's upgrade tiers.
 var perks := Perks.new()
@@ -51,6 +53,7 @@ func _ready() -> void:
 	_build_environment()
 	MapBuilder.build(self, map, cfg["night"], rng, not cfg["tutorial"])
 	nav.build(map)
+	walk_nav.build(map, Levels.is_sidewalk)
 	entities = Node3D.new()
 	entities.name = "Entities"
 	add_child(entities)
@@ -234,6 +237,29 @@ func _spawn_fixtures() -> void:
 				wedding.setup(99, p, rng, true)
 				wedding.rotation.y = 0
 				entities.add_child(wedding)
+	_spawn_passersby()
+	for c in customers:
+		c.nav = walk_nav
+		c.level = self
+
+
+## People on the street who are not shopping. Spawned from the shared rng, so every peer
+## builds the same crowd.
+func _spawn_passersby() -> void:
+	if cfg["tutorial"]:
+		return
+	var spots: Array[Vector2i] = []
+	for y in map.size():
+		for x in map[y].length():
+			if map[y][x] == ".":
+				spots.append(Vector2i(x, y))
+	var n := int(round(customers.size() * Balance.PASSERBY_RATIO))
+	for _k in n:
+		var cell := spots[rng.randi_range(0, spots.size() - 1)]
+		var c := Customer.new()
+		c.setup(customers.size(), Levels.tile_to_world(cell.x, cell.y), rng, false, true)
+		entities.add_child(c)
+		customers.append(c)
 
 
 func spawn_points() -> Array:

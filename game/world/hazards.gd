@@ -375,6 +375,8 @@ func _send_snapshot() -> void:
 		f.append_array([p.global_position.x, p.global_position.z, p.yaw(), float(p.state_code())])
 	for d in dogs:
 		f.append_array([d.global_position.x, d.global_position.z, d._yaw, float(d.state), d._attack])
+	for c in level.customers:
+		f.append_array(c.net_pose())
 	var ints := PackedInt32Array()
 	if tray:
 		f.append_array([tray.global_position.x, tray.global_position.y, tray.global_position.z, tray.tilt_deg])
@@ -400,5 +402,10 @@ func _snapshot(f: PackedFloat32Array, ints: PackedInt32Array) -> void:
 			return
 		d.set_net_pose(Vector3(f[k], 0, f[k + 1]), f[k + 2], int(f[k + 3]), f[k + 4] > 0.0)
 		k += 5
+	for c in level.customers:
+		if k + 2 >= f.size():
+			return
+		c.set_net_pose(Vector3(f[k], 0, f[k + 1]), f[k + 2])
+		k += 3
 	if tray and k + 3 < f.size() and ints.size() >= 3:
 		tray.set_net(ints[0], Vector3(f[k], f[k + 1], f[k + 2]), f[k + 3], ints[1], ints[2])

@@ -26,7 +26,7 @@ func begin() -> void:
 	running = true
 	if multiplayer.is_server():
 		for c in level.customers:
-			c.next_order_in = level.rng.randf_range(0.5, 4.0) + c.index * 0.8
+			c.next_order_in = INF if c.passerby else level.rng.randf_range(0.5, 4.0) + c.index * 0.8
 		_plan_events()
 
 
@@ -67,11 +67,12 @@ func _step_events(dt: float) -> void:
 func _start_event(id: String) -> void:
 	if id == "vip":
 		var free: Array = []
-		for c in level.customers:
+		var buyers: Array = level.customers.filter(func(x): return not x.passerby)
+		for c in buyers:
 			if not c.has_order():
 				free.append(c)
 		if free.is_empty():
-			free = level.customers.duplicate()
+			free = buyers
 		var c: Customer = free[level.rng.randi_range(0, free.size() - 1)]
 		var order := _roll_order()
 		var p: float = _patience_for(order) * Balance.VIP_PATIENCE
@@ -129,6 +130,9 @@ func _active_orders() -> int:
 func _update_orders(dt: float) -> void:
 	var cap: int = 2 + level.players.size()
 	for c in level.customers:
+		c.walk_step(dt)
+		if c.passerby:
+			continue
 		if c.has_order():
 			if c.patience_left <= 0.0:
 				stats["lost_orders"] += 1

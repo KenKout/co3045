@@ -53,6 +53,7 @@ Quy định môn học: mọi thay đổi so với GDD trong A02 phải được
 | 2026-10-30 | Màn chơi | 4 màn → **thêm Ngã Tư (đèn giao thông, 12 xe) và Hẻm Sâu (chó, phở, đêm)** | Cần nội dung mới sau khi có tiến trình dài. Mỗi màn thêm một cơ chế như nguyên tắc GDD 4.2. Chỉ tiêu Ngã Tư 240k → 330k vì bot kiếm 530–600k (dừa và đèn đỏ làm màn dễ hơn dự kiến) | `--solo=4 --bot` |
 | 2026-10-30 | UI | Thẻ chọn khu một hàng ngang → **lưới 3 cột**; bỏ lưới chọn khu trong sảnh LAN | 6 thẻ không vừa một hàng; chọn khu giờ ở cổng xóm | ảnh `level-select.png` |
 | 2026-10-31 | Luật ca | Ca chỉ kết thúc khi hết giờ hoặc bị bắt 3 lần → **chủ phòng được dọn hàng về sớm** (tính như hết giờ: đạt chỉ tiêu thì thắng và có sao) | Người chơi đã đạt chỉ tiêu phải đứng chờ hết 3 phút. Sao vẫn tính theo tiền nên ai muốn 3 sao vẫn bán tiếp | `tests/hub_test.tscn` |
+| 2026-10-31 | Khách | Khách đứng yên một chỗ → **khách đi dạo trên vỉa hè giữa các đơn, đứng lại khi gọi đơn; thêm người qua đường không mua** | Phố trông chết vì mọi người đứng im ở ô `C`. Người qua đường làm người chơi phải nhìn bong bóng đơn để biết ai đang cần hàng. Bán kính khách chỉ 3 ô để chỗ giao hàng vẫn đoán được | bot `--solo=1..5` |
 
 ## Cần làm sau playtest người thật
 

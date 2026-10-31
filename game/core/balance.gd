@@ -80,6 +80,13 @@ const BURN_STUN := 0.8
 ## Orders that include nước mía wait this fraction of the level's patience (the ice melts).
 const MELT_PATIENCE := 0.7
 
+# Pedestrians: customers stroll between orders, passers-by never order.
+const STROLL_SPEED := 1.1
+const STROLL_RADIUS := 3  # tiles from the customer's home spot (passers-by: 3x)
+const STROLL_PAUSE := Vector2(1.5, 5.0)  # idle seconds between strolls
+## Passers-by per level: this fraction of the customer spots (rounded), none in the tutorial.
+const PASSERBY_RATIO := 0.6
+
 # Dogs (chó): sleep in a corner, wake on running / hurrying vendors with goods, chase and nip.
 const DOG_WAKE_RADIUS := 4.5
 ## A vendor moving slower than this (bracing, 1.8 m/s) can tiptoe past a sleeping dog.
