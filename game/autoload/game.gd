@@ -123,7 +123,7 @@ func show_level_select() -> void:
 
 ## Upgrade shop over the menu backdrop; `back` reopens the screen that called it.
 func show_shop(back: Callable) -> void:
-	if not is_instance_valid(level):
+	if not is_instance_valid(level) and not is_instance_valid(hub):
 		_ensure_diorama()
 	var shop := ShopScript.new()
 	shop.on_back = back

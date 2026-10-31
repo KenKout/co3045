@@ -67,7 +67,7 @@ flowchart LR
     H -->|rồi| I[Chấm sao, mở màn tiếp]
 ```
 
-Vòng lặp ngắn (một đơn) kéo dài 15–25 giây. Vòng lặp vừa là một ca 2:30–3:20 phút, kết thúc bằng màn hình kết quả và số sao.
+Vòng lặp ngắn (một đơn) kéo dài 15–25 giây. Vòng lặp vừa là một ca 2:30–3:20 phút, kết thúc bằng màn hình kết quả và số sao. Chủ phòng có thể kết thúc ca sớm (Esc → *Dọn hàng về sớm*): tính như hết giờ, nghĩa là thắng và có sao nếu đã đạt chỉ tiêu, thua nếu chưa. Khi đạt chỉ tiêu, HUD nhắc một lần.
 
 **Vòng lặp ngày** (thêm ở giai đoạn 2, xem mục 3.8): sáng ở Xóm trọ → ra cổng chọn khu → bán một ca → chiều tối về xóm (mua đồ, xem bảng tin, hồ sơ) → ngủ trên chõng tre → ngày mới. Mỗi ngày bán đúng một ca.
 

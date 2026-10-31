@@ -61,6 +61,27 @@ func _run() -> void:
 	check(Game.main.has_screen() and Game.main._current.get("in_hub") == true, "gate opens the level picker")
 	check(not Game.hub.accepting_input(), "the vendor stops while a screen is open")
 	Game.main.clear_screen()
+	await _frames(6)
+
+	# regression: gate picker closed, then the shop and back used to drop the menu diorama into the hub
+	p = await _put_next_to("shop")
+	Game.hub._on_interact_pressed(p)
+	await _frames(2)
+	check(Game.main.has_screen(), "the shop opens from the hub")
+	Game.main.clear_screen()
+	await _frames(6)
+	check(not is_instance_valid(Game.diorama), "opening the shop in the hub does not spawn the menu diorama")
+
+	# closing a shift early counts like the end of the shift
+	Game.host_start_level(1)
+	await _frames(10)
+	Game.level.shift.money = Game.level.shift.target
+	Game.level.shift.close_early()
+	await _frames(10)
+	check(Game.state == Game.State.RESULT and bool(Game.last_result.get("won", false)) and int(Game.last_result.get("stars", 0)) >= 1, "closing early with the target met is a win with stars")
+	Save.data["world"]["phase"] = "morning"
+	Game.enter_hub()
+	await _frames(10)
 
 	Game.cli["time"] = "1.5"
 	Game.host_start_level(0)
@@ -72,7 +93,7 @@ func _run() -> void:
 		await get_tree().physics_frame
 	check(Game.state == Game.State.RESULT, "the shift ends on the result screen")
 	check(Save.phase() == "evening" and Save.day() == day0, "after a shift the same day turns to evening")
-	check(int(Save.profile()["stats"]["shifts"]) == 1 and int(Save.profile()["levels"]["0"]["plays"]) == 1, "the shift is recorded in the personal profile")
+	check(int(Save.profile()["stats"]["shifts"]) == 2 and int(Save.profile()["levels"]["0"]["plays"]) == 1, "the shift is recorded in the personal profile")
 
 	Game.enter_hub()
 	await _frames(10)

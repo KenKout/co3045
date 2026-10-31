@@ -24,6 +24,7 @@ var _hidden_chip: PanelContainer
 var _tray_chip: PanelContainer
 var _tray_label: Label
 var _danger := 0.0
+var _target_toasted := false
 var _event_chip: PanelContainer
 var _event_label: Label
 var _banner: PanelContainer
@@ -268,6 +269,9 @@ func _process(dt: float) -> void:
 	_clock.text = "%d:%02d" % [t / 60, t % 60]
 	_clock.add_theme_color_override("font_color", Palette.DANGER if t <= 15 else Palette.INK)
 	_money.text = "%s / %s" % [Balance.format_money(shift.money), Balance.format_money(shift.target)]
+	if not _target_toasted and shift.target > 0 and shift.money >= shift.target and not level.cfg["tutorial"]:
+		_target_toasted = true
+		toast("Đạt chỉ tiêu! Bán tiếp lấy thêm sao, hoặc Esc → Dọn hàng về sớm" if Net.is_host() else "Đạt chỉ tiêu! Chủ phòng có thể cho dọn hàng về sớm", Palette.LEAF)
 	_money_bar.set_values(shift.money, shift.target)
 	_catches.text = ("Bị bắt %d/%d" % [shift.catches, Balance.MAX_CATCHES]) if not level.cfg["patrols"].is_empty() else (level.cfg["subtitle"])
 

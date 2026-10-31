@@ -3,6 +3,7 @@ extends Control
 
 var level: Node
 var _first: Button
+var _close_btn: Button
 
 
 func _ready() -> void:
@@ -39,6 +40,10 @@ func _ready() -> void:
 		row.add_child(Palette.label(c["text"], 17, Palette.INK_SOFT, true))
 		v.add_child(row)
 	_first = _button(v, "Gánh tiếp", toggle)
+	if Net.is_host() and not level.cfg["tutorial"]:
+		_close_btn = _button(v, "Dọn hàng về sớm", func():
+			toggle()
+			level.shift.close_early())
 	if Net.is_host():
 		_button(v, "Bán lại từ đầu", func():
 			toggle()
@@ -68,6 +73,9 @@ func toggle() -> void:
 	if not Net.online:
 		get_tree().paused = visible
 	if visible:
+		if _close_btn:
+			var met: bool = level.shift.money >= level.shift.target
+			_close_btn.text = "Dọn hàng về sớm" + (" (đã đạt chỉ tiêu)" if met else " (chưa đạt: tính là thua)")
 		_first.grab_focus()
 
 

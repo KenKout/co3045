@@ -269,6 +269,13 @@ func _sync_state(t: float, m: int, k: int, tgt: int) -> void:
 	target = tgt
 
 
+## Host: the vendors pack up before the clock runs out. Counts like the end of the shift:
+## a win (with stars) if the target is already met.
+func close_early() -> void:
+	if multiplayer.is_server() and running:
+		_finish(money >= target, "Dọn hàng về sớm")
+
+
 func _finish(won: bool, reason: String) -> void:
 	if not running:
 		return
