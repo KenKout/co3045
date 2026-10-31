@@ -300,7 +300,7 @@ Tem thử thách hiện trên thẻ chọn khu, trong menu tạm dừng và màn
 
 **Hồ sơ** (`core/profile.gd`, `ui/profile_screen.gd`) là của riêng từng máy, kể cả khi chơi chung:
 
-- *Nhân vật:* chọn 1 trong 11 nhân vật Kenney và 5 màu nón, xem trước 3D; tên. Ngoại hình gửi qua roster nên bạn bè thấy ngay, kể cả khi đổi trong xóm.
+- *Nhân vật* (kiểu Stardew Valley, `core/player_look.gd`): khuôn mặt và kiểu tóc lấy từ 1 trong 11 nhân vật Kenney, trang phục từ 1 trong 11 nhân vật khác; đổi màu da (6), tóc (8), áo, quần, giày (12 màu mỗi thứ) và nón (5 màu hoặc không đội); nút Ngẫu nhiên; xem trước 3D xoay; tên. Mỗi đỉnh của model được phân loại một lần (da theo màu mặt, tóc, áo theo xương thân và tay, quần và giày theo xương chân) và shader `world/recolor.gdshader` đổi màu giữ nguyên độ sáng tối. Khách trên phố cũng dùng ngoại hình ngẫu nhiên nên đám đông đa dạng hơn. Ngoại hình gửi qua roster nên bạn bè thấy ngay, kể cả khi đổi trong xóm.
 - *Thống kê:* ca đã bán/thắng, đơn, số món mỗi loại, mâm cỗ, doanh thu mình giao, hàng đổ và tỉ lệ đổ, bị xe quẹt, bị bắt, quãng đường, thời gian chạy, thời gian chơi; mỗi khu: sao, doanh thu cao nhất, số ca. Host đếm phần của từng người trong ca (`Shift.pstats`), quãng đường do máy của người đó đo.
 - *Huy hiệu:* 16 huy hiệu có thanh tiến độ, ví dụ Mở hàng (đơn đầu tiên), Trăm ổ bánh mì, Tay vững (3 ca thắng không đổ), Chân cứng đá mềm (5 km), Ba sao Sài Gòn. Danh hiệu theo số huy hiệu: Người bán mới (0), quen mặt (3), Gánh hàng có tiếng (6), Huyền thoại vỉa hè (10).
 

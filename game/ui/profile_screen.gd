@@ -10,6 +10,7 @@ var _tabs: Array[Button] = []
 var _content: Control
 var _preview_root: Node3D
 var _preview_model: Node3D
+var _look_rows: VBoxContainer
 
 
 func _ready() -> void:
@@ -116,7 +117,7 @@ func _look_tab() -> void:
 	_preview_root.add_child(sun)
 	var cam := Camera3D.new()
 	cam.fov = 30.0
-	cam.position = Vector3(0, 1.25, 4.4)
+	cam.position = Vector3(0, 1.35, 6.4)
 	_preview_root.add_child(cam)
 	cam.look_at(Vector3(0, 0.85, 0), Vector3.UP)
 	_rebuild_preview()
@@ -142,36 +143,81 @@ func _look_tab() -> void:
 	name_edit.focus_exited.connect(Net.update_look)
 	v.add_child(name_edit)
 
-	v.add_child(Palette.label("Nhân vật", 19, Palette.INK, true))
-	var chars := HBoxContainer.new()
-	chars.add_theme_constant_override("separation", 10)
-	var prev := _small_button("Trước", func(): _step_char(-1))
-	chars.add_child(prev)
-	var idx := Models.CHARACTERS.find(String(p.get("char", ""))) + 1
-	chars.add_child(Palette.label("Kiểu %d / %d" % [maxi(idx, 1), Models.CHARACTERS.size()], 19, Palette.INK, true))
-	chars.add_child(_small_button("Sau", func(): _step_char(1)))
-	for c in chars.get_children():
-		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	v.add_child(chars)
+	_look_rows = VBoxContainer.new()
+	_look_rows.add_theme_constant_override("separation", 6)
+	v.add_child(_look_rows)
+	_fill_look_rows()
 
-	v.add_child(Palette.label("Nón", 19, Palette.INK, true))
-	var hats := HBoxContainer.new()
-	hats.add_theme_constant_override("separation", 10)
-	for k in Profile.HAT_COLORS.size():
-		var b := Button.new()
-		b.custom_minimum_size = Vector2(54, 46)
-		b.tooltip_text = Profile.HAT_NAMES[k]
-		var selected := int(p.get("hat", 0)) == k
-		b.add_theme_stylebox_override("normal", Palette.box(Profile.HAT_COLORS[k], Palette.TERRACOTTA if selected else Palette.INK, 12, 5 if selected else 3, false))
-		b.add_theme_stylebox_override("hover", Palette.box((Profile.HAT_COLORS[k] as Color).lightened(0.2), Palette.INK, 12, 3, false))
-		b.pressed.connect(func():
-			Audio.play("ui_click", 0.0)
-			Save.set_look(String(Save.profile()["char"]), k)
-			Net.update_look()
-			_show(0))
-		hats.add_child(b)
-	v.add_child(hats)
-	v.add_child(Palette.label("Màu vòng dưới chân do thứ tự vào phòng quyết định.", 15, Palette.INK_SOFT))
+
+## One row per look option: steppers for face and outfit, swatches for colours.
+func _fill_look_rows() -> void:
+	for c in _look_rows.get_children():
+		c.queue_free()
+	var look := Save.look()
+	for key in ["head", "body", "skin", "hair", "top", "bottom", "shoes", "hat"]:
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		var lbl := Palette.label(PlayerLook.SLOT_NAMES[key], 16, Palette.INK, true)
+		lbl.custom_minimum_size.x = 168
+		row.add_child(lbl)
+		if key in ["head", "body"]:
+			var prev := _small_button("‹", func(): _set_look_key(key, wrapi(int(look[key]) - 1, 0, PlayerLook.size_of(key))))
+			prev.custom_minimum_size = Vector2(48, 34)
+			row.add_child(prev)
+			var n := Palette.label("Kiểu %d / %d" % [int(look[key]) + 1, PlayerLook.size_of(key)], 16, Palette.INK, true)
+			n.custom_minimum_size.x = 96
+			n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			row.add_child(n)
+			var nxt := _small_button("›", func(): _set_look_key(key, wrapi(int(look[key]) + 1, 0, PlayerLook.size_of(key))))
+			nxt.custom_minimum_size = Vector2(48, 34)
+			row.add_child(nxt)
+		else:
+			for k in PlayerLook.size_of(key):
+				var value := k if not (key == "hat" and k == Profile.HAT_COLORS.size()) else -1
+				row.add_child(_swatch(PlayerLook.swatch(key, k), int(look[key]) == value, func(): _set_look_key(key, value),
+					(Profile.HAT_NAMES[k] if k < Profile.HAT_NAMES.size() else "Không đội nón") if key == "hat" else ""))
+		_look_rows.add_child(row)
+	var dice := _small_button("Ngẫu nhiên", func():
+		var r := RandomNumberGenerator.new()
+		r.randomize()
+		var v := PlayerLook.random(r)
+		v["hat"] = int(Save.look()["hat"])
+		_apply_look(v))
+	dice.custom_minimum_size.x = 150
+	dice.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	_look_rows.add_child(dice)
+
+
+func _swatch(c: Color, selected: bool, cb: Callable, tip: String) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(30, 30)
+	b.tooltip_text = tip
+	b.focus_mode = Control.FOCUS_ALL
+	var none := c.a < 0.01
+	var fill := Palette.PAPER if none else c
+	b.add_theme_stylebox_override("normal", Palette.box(fill, Palette.TERRACOTTA if selected else Palette.INK, 8, 4 if selected else 2, false))
+	b.add_theme_stylebox_override("hover", Palette.box(fill.lightened(0.15), Palette.INK, 8, 3, false))
+	b.add_theme_stylebox_override("focus", Palette.box(fill, Palette.TURMERIC, 8, 4, false))
+	if none:
+		b.text = "×"
+		b.add_theme_font_size_override("font_size", 16)
+	b.pressed.connect(func():
+		Audio.play("ui_click", 0.0)
+		cb.call())
+	return b
+
+
+func _set_look_key(key: String, value: int) -> void:
+	var v := Save.look()
+	v[key] = value
+	_apply_look(v)
+
+
+func _apply_look(v: Dictionary) -> void:
+	Save.set_look(v)
+	Net.update_look()
+	_rebuild_preview()
+	_fill_look_rows.call_deferred()
 
 
 func _small_button(text: String, cb: Callable) -> Button:
@@ -185,31 +231,19 @@ func _small_button(text: String, cb: Callable) -> Button:
 	return b
 
 
-func _step_char(d: int) -> void:
-	var list: Array = Models.CHARACTERS
-	var i := list.find(String(Save.profile().get("char", "")))
-	i = wrapi(i + d, 0, list.size())
-	Save.set_look(list[i], int(Save.profile().get("hat", 0)))
-	Net.update_look()
-	_show(0)
-
-
 func _rebuild_preview() -> void:
 	if _preview_model:
 		_preview_model.queue_free()
 	_preview_model = Node3D.new()
 	_preview_root.add_child(_preview_model)
-	var p: Dictionary = Save.profile()
-	var cm := CharacterModel.new(String(p.get("char", "character-female-c")), 1.45)
+	var look := Save.look()
+	var cm := CharacterModel.from_look(look, 1.45)
 	_preview_model.add_child(cm)
-	Player.add_hat(_preview_model, int(p.get("hat", 0)))
-	var pole := Mat.cyl(0.035, 0.035, 1.86, Color("c8a165"), Vector3(0.24, 0.92, 0), 6)
-	pole.rotation.x = PI / 2
+	Player.add_hat(_preview_model, int(look["hat"]))
+	var pole := PoleRig.new(Balance.POLE_HALF)
+	pole.position = Vector3(0.24, Player.SHOULDER_Y, 0)
 	_preview_model.add_child(pole)
-	for z in [-0.85, 0.85]:
-		var b := Models.fitted("food-kit", "steamer", 0.46)
-		b.position = Vector3(0.24, 0.2, z)
-		_preview_model.add_child(b)
+	pole.bend(0.03)
 
 
 func _process(dt: float) -> void:

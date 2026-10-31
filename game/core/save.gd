@@ -170,9 +170,18 @@ func add_play_time(seconds: float) -> void:
 	profile()["play_time"] = float(profile().get("play_time", 0.0)) + seconds
 
 
-func set_look(character: String, hat: int) -> void:
-	profile()["char"] = character
-	profile()["hat"] = hat
+## The local vendor's look (PlayerLook), migrated from the old {"char", "hat"} fields.
+func look() -> Dictionary:
+	var p := profile()
+	if not p.has("look"):
+		p["look"] = PlayerLook.sanitize(p)
+		p.erase("char")
+		p.erase("hat")
+	return PlayerLook.sanitize(p["look"])
+
+
+func set_look(v: Dictionary) -> void:
+	profile()["look"] = PlayerLook.sanitize(v)
 	save_data()
 
 

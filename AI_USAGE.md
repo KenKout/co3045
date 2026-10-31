@@ -10,6 +10,7 @@ Quy định môn học yêu cầu khai báo mọi việc dùng công cụ AI, k�
 | Kiro (agent lập trình) | Giai đoạn 1 mở rộng sau A02: thiết kế và code ví, tiền vốn, lịch ngày, nâng cấp (`core/perks.gd`, `ui/shop.gd`), thử thách phụ; test; cập nhật GDD 3.7 và CHANGELOG | Commit `feat: progression` (2026-10-30) |
 | Kiro (agent lập trình) | Giai đoạn 2: Xóm trọ (`world/hub.gd`, `hub_fixture.gd`, `ui/hub_hud.gd`, `hub_menu.gd`, `board.gd`), vòng lặp ngày, hồ sơ cá nhân (`core/profile.gd`, `ui/profile_screen.gd`), thống kê theo người chơi, test `hub_test`, cập nhật GDD 3.8 và CHANGELOG | Commit `feat: hub` (2026-10-30) |
 | Kiro (agent lập trình) | Giai đoạn 3: tìm và kiểm tra giấy phép âm thanh CC0, script `tools/fetch_audio.py`; code món mới, thời tiết, sự kiện, chó hẻm, đèn giao thông, 2 màn mới; test `hazard_test` | Commit `feat: phase 3` (2026-10-30) |
+| Kiro (agent lập trình) | Tuỳ chỉnh nhân vật (phân loại đỉnh model Kenney, shader đổi màu, tủ đồ), đòn gánh mới, chọn và chuyển thúng, khách đi lại, kết thúc ca sớm | Commit 2026-10-31 |
 
 ## Asset do AI tạo
 

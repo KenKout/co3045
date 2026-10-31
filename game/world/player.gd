@@ -15,8 +15,8 @@ const INTERP_DELAY := 0.1
 var peer_id := 1
 var slot := 0
 var display_name := ""
-var character_name := ""
-var hat_index := 0
+## PlayerLook of this vendor (face, clothes, colours, hat).
+var look := {}
 var level: Node  # Level
 var carrier := Carrier.new()
 var is_local := false
@@ -45,11 +45,10 @@ var _character: CharacterModel
 var _look_root: Node3D
 
 
-## look: {"char": Kenney character name, "hat": index into Profile.HAT_COLORS} from the roster.
-func setup(id: int, slot_index: int, player_name: String, owner_level: Node, look: Dictionary = {}) -> void:
+## info: the roster entry; info["look"] is a PlayerLook (missing: a default by slot).
+func setup(id: int, slot_index: int, player_name: String, owner_level: Node, info: Dictionary = {}) -> void:
 	peer_id = id
-	character_name = String(look.get("char", PLAYER_CHARACTERS[slot_index % PLAYER_CHARACTERS.size()]))
-	hat_index = int(look.get("hat", 0))
+	look = _look_of(info, slot_index)
 	slot = slot_index
 	display_name = player_name
 	level = owner_level
@@ -74,7 +73,6 @@ func _ready() -> void:
 	floor_snap_length = 0.3
 
 
-const PLAYER_CHARACTERS := ["character-female-c", "character-male-e", "character-female-a", "character-male-c"]
 const SHOULDER_Y := 0.92
 
 
@@ -108,29 +106,37 @@ func _build_model() -> void:
 	add_child(_label)
 
 
+static func _look_of(info: Dictionary, slot_index: int) -> Dictionary:
+	if info.has("look"):
+		return PlayerLook.sanitize(info["look"])
+	var r := RandomNumberGenerator.new()
+	r.seed = 101 + slot_index
+	return PlayerLook.random(r)
+
+
 func _build_look() -> void:
 	for c in _look_root.get_children():
 		c.queue_free()
-	_character = CharacterModel.new(character_name, 1.45)
+	_character = CharacterModel.from_look(look, 1.45)
 	_look_root.add_child(_character)
-	add_hat(_look_root, hat_index)
+	add_hat(_look_root, int(look["hat"]))
 
 
 ## Applies a roster look change (profile edited while in the hub).
 func set_look(info: Dictionary) -> void:
-	var ch := String(info.get("char", character_name))
-	var hat := int(info.get("hat", hat_index))
 	display_name = String(info.get("name", display_name))
-	if ch == character_name and hat == hat_index:
+	var v := _look_of(info, slot)
+	if v == look:
 		return
-	character_name = ch
-	hat_index = hat
+	look = v
 	_build_look()
 
 
-## nón lá (conical hat) sized for the big chibi head, in the profile's colour.
+## nón lá (conical hat) sized for the big chibi head, in the profile's colour. index -1: none.
 static func add_hat(parent: Node3D, index: int) -> void:
-	var c: Color = Profile.HAT_COLORS[clampi(index, 0, Profile.HAT_COLORS.size() - 1)]
+	if index < 0 or index >= Profile.HAT_COLORS.size():
+		return
+	var c: Color = Profile.HAT_COLORS[index]
 	parent.add_child(Mat.cyl(0.0, 0.5, 0.3, c, Vector3(0, 1.5, 0.02), 12))
 	parent.add_child(Mat.cyl(0.5, 0.5, 0.025, c.darkened(0.15), Vector3(0, 1.36, 0.02), 12))
 

@@ -22,6 +22,7 @@ func _init() -> void:
 	test_hub_map()
 	test_weather_and_goods()
 	test_basket_choice()
+	test_player_look()
 	test_levels_well_formed()
 	test_levels_reachable()
 	test_state_machine()
@@ -212,6 +213,31 @@ func test_profile() -> void:
 	var old := {"stats": {"orders": 3}, "levels": {}}
 	Profile.record_shift(old, entry)
 	check(int(old["stats"]["shifts"]) == 1 and int(old["stats"]["orders"]) == 12, "old profiles missing counters still record")
+
+
+func test_player_look() -> void:
+	var old := PlayerLook.sanitize({"char": "character-male-c", "hat": 2})
+	check(int(old["head"]) == PlayerLook.MODELS.find("character-male-c") and int(old["body"]) == int(old["head"]) and int(old["hat"]) == 2, "an old {char, hat} profile keeps its character and hat")
+	var bad := PlayerLook.sanitize({"head": 99, "skin": -4, "top": 1000, "hat": -7})
+	check(int(bad["head"]) == PlayerLook.MODELS.size() - 1 and int(bad["skin"]) == 0 and int(bad["top"]) == PlayerLook.CLOTH.size() - 1 and int(bad["hat"]) == -1, "a look from a peer is clamped to valid options")
+	var all_ok := true
+	var what := ""
+	for m in PlayerLook.MODELS:
+		var skin := CharacterModel._skin_colors(m)
+		var inst: Node3D = Models.kenney("mini-characters", m)
+		var counts := {}
+		for part in ["head-mesh", "body-mesh"]:
+			var mi: MeshInstance3D = inst.find_child(part, true, false)
+			var am := CharacterModel.part_mesh(m, part, mi.mesh, mi.skin)
+			for c in am.surface_get_arrays(0)[Mesh.ARRAY_COLOR]:
+				var code := int(round(c.r * 8.0))
+				counts[part + str(code)] = int(counts.get(part + str(code), 0)) + 1
+		inst.free()
+		var ok: bool = not skin.is_empty() and counts.has("head-mesh1") and counts.has("body-mesh3") and counts.has("body-mesh4")
+		if not ok:
+			what += " %s %s" % [m, str(counts)]
+		all_ok = all_ok and ok
+	check(all_ok, "every character has skin on the face and a recolourable top and trousers" + what)
 
 
 func test_basket_choice() -> void:

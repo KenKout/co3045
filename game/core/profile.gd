@@ -36,7 +36,7 @@ static func new_profile() -> Dictionary:
 	var stats := {"delivered": {}}
 	for k in COUNTERS:
 		stats[k] = 0
-	return {"char": "character-female-c", "hat": 0, "stats": stats, "levels": {}, "play_time": 0.0}
+	return {"look": PlayerLook.DEFAULT.duplicate(), "stats": stats, "levels": {}, "play_time": 0.0}
 
 
 ## entry: this player's share of one shift.

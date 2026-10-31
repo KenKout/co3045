@@ -47,7 +47,9 @@ func setup(i: int, pos: Vector3, rng: RandomNumberGenerator, is_wedding := false
 	wedding = is_wedding
 	passerby = is_passerby
 	name = ("Passerby%d" if passerby else "Customer%d") % i
-	set_meta("character", Models.CHARACTERS[rng.randi_range(0, Models.CHARACTERS.size() - 1)])
+	var r := RandomNumberGenerator.new()
+	r.seed = rng.randi()
+	set_meta("look", PlayerLook.random(r))
 	set_meta("sit", false)
 	_yaw = PI + rng.randf_range(-0.7, 0.7)  # mostly facing the camera
 	_walk_rng.seed = rng.randi()
@@ -90,7 +92,7 @@ func _ready() -> void:
 		sign.position = Vector3(0, 2.7, -1.6)
 		add_child(sign)
 	else:
-		_character = CharacterModel.new(get_meta("character"), 1.35)
+		_character = CharacterModel.from_look(get_meta("look"), 1.35)
 		_model.add_child(_character)
 		_model.rotation.y = _yaw
 		if get_meta("sit"):

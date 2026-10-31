@@ -11,9 +11,9 @@ signal session_ended(reason: String)
 
 const PORT := 7777
 const MAX_PLAYERS := 4
-const PROTOCOL := "ganh-0.2"
+const PROTOCOL := "ganh-0.3"  # 0.3: roster carries a PlayerLook
 
-var roster := {}  # peer_id -> {"name": String, "slot": int, "char": String, "hat": int}
+var roster := {}  # peer_id -> {"name": String, "slot": int, "look": PlayerLook Dictionary}
 var online := false
 var accepting := true
 
@@ -47,22 +47,12 @@ func sorted_ids() -> Array:
 
 func start_solo(player_name: String) -> void:
 	_close()
-	roster = {1: _entry(player_name, 0, _my_char(), _my_hat())}
+	roster = {1: _entry(player_name, 0, Save.look())}
 	roster_changed.emit()
 
 
-func _my_char() -> String:
-	return String(Save.profile().get("char", "character-female-c"))
-
-
-func _my_hat() -> int:
-	return int(Save.profile().get("hat", 0))
-
-
-func _entry(player_name: String, slot: int, character: String, hat: int) -> Dictionary:
-	if not Models.CHARACTERS.has(character):
-		character = Models.CHARACTERS[slot % Models.CHARACTERS.size()]
-	return {"name": _clean_name(player_name), "slot": slot, "char": character, "hat": clampi(hat, 0, Profile.HAT_COLORS.size() - 1)}
+func _entry(player_name: String, slot: int, look: Dictionary) -> Dictionary:
+	return {"name": _clean_name(player_name), "slot": slot, "look": PlayerLook.sanitize(look)}
 
 
 ## Re-sends the local look after the profile changes (solo: applied directly).
@@ -71,20 +61,20 @@ func update_look() -> void:
 	if not roster.has(id):
 		return
 	if is_host():
-		roster[id] = _entry(Save.data["name"], int(roster[id]["slot"]), _my_char(), _my_hat())
+		roster[id] = _entry(Save.data["name"], int(roster[id]["slot"]), Save.look())
 		if online:
 			_set_roster.rpc(roster)
 		roster_changed.emit()
 	else:
-		_update_look.rpc_id(1, Save.data["name"], _my_char(), _my_hat())
+		_update_look.rpc_id(1, Save.data["name"], Save.look())
 
 
 @rpc("any_peer", "reliable")
-func _update_look(player_name: String, character: String, hat: int) -> void:
+func _update_look(player_name: String, look: Dictionary) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if not is_host() or not roster.has(id):
 		return
-	roster[id] = _entry(player_name, int(roster[id]["slot"]), character, hat)
+	roster[id] = _entry(player_name, int(roster[id]["slot"]), look)
 	_set_roster.rpc(roster)
 	roster_changed.emit()
 
@@ -98,7 +88,7 @@ func host(player_name: String, port: int = PORT) -> Error:
 	multiplayer.multiplayer_peer = peer
 	online = true
 	accepting = true
-	roster = {1: _entry(player_name, 0, _my_char(), _my_hat())}
+	roster = {1: _entry(player_name, 0, Save.look())}
 	roster_changed.emit()
 	return OK
 
@@ -155,7 +145,7 @@ func _on_peer_disconnected(id: int) -> void:
 
 
 func _on_connected() -> void:
-	_register.rpc_id(1, get_meta("pending_name", "Người bán"), PROTOCOL, _my_char(), _my_hat())
+	_register.rpc_id(1, get_meta("pending_name", "Người bán"), PROTOCOL, Save.look())
 
 
 func _on_connection_failed() -> void:
@@ -171,7 +161,7 @@ func _on_server_disconnected() -> void:
 
 # ---------------------------------------------------------------- RPCs
 @rpc("any_peer", "reliable")
-func _register(player_name: String, protocol: String, character: String, hat: int) -> void:
+func _register(player_name: String, protocol: String, look: Dictionary) -> void:
 	if not is_host():
 		return
 	var id := multiplayer.get_remote_sender_id()
@@ -186,7 +176,7 @@ func _register(player_name: String, protocol: String, character: String, hat: in
 		_rejected.rpc_id(id, reason)
 		get_tree().create_timer(0.3).timeout.connect(func(): _kick(id))
 		return
-	roster[id] = _entry(player_name, _free_slot(), character, hat)
+	roster[id] = _entry(player_name, _free_slot(), look)
 	_set_roster.rpc(roster)
 	roster_changed.emit()
 
