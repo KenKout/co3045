@@ -26,9 +26,39 @@ func _ready() -> void:
 	sb.content_margin_bottom = 32
 	panel.add_theme_stylebox_override("panel", sb)
 	center.add_child(panel)
+	var cols := HBoxContainer.new()
+	cols.add_theme_constant_override("separation", 32)
+	panel.add_child(cols)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 14)
-	panel.add_child(v)
+	cols.add_child(v)
+	var rule := ColorRect.new()
+	rule.color = Color(Palette.INK, 0.18)
+	rule.custom_minimum_size.x = 2
+	cols.add_child(rule)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 14)
+	cols.add_child(right)
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 8)
+	right.add_child(tabs)
+	var keys_page := _shortcuts()
+	var settings_page := SettingsPanel.new()
+	settings_page.visible = false
+	right.add_child(keys_page)
+	right.add_child(settings_page)
+	var tab_keys := _tab(tabs, "Phím tắt", true)
+	var tab_set := _tab(tabs, "Cài đặt", false)
+	tab_keys.pressed.connect(func():
+		keys_page.visible = true
+		settings_page.visible = false
+		tab_keys.button_pressed = true
+		tab_set.button_pressed = false)
+	tab_set.pressed.connect(func():
+		keys_page.visible = false
+		settings_page.visible = true
+		tab_keys.button_pressed = false
+		tab_set.button_pressed = true)
 	v.add_child(Palette.heading("Tạm nghỉ", 52))
 	if Net.online:
 		v.add_child(Palette.label("Đang chơi mạng: ca bán vẫn tiếp tục.", 18, Palette.INK_SOFT))
@@ -48,13 +78,57 @@ func _ready() -> void:
 		_button(v, "Bán lại từ đầu", func():
 			toggle()
 			Game.restart_level())
-	v.add_child(SettingsPanel.new())
 	_button(v, "Rời phiên chơi" if Net.online and not Net.is_host() else "Bỏ ca, về xóm", func():
 		get_tree().paused = false
 		if Net.online and not Net.is_host():
 			Game.leave_session()
 		else:
 			Game.back_from_level())
+
+
+## Shortcut table: action, keyboard key-caps, gamepad button.
+func _shortcuts() -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 10)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 18)
+	grid.add_theme_constant_override("v_separation", 7)
+	for head in ["", "Bàn phím", "Tay cầm"]:
+		grid.add_child(Palette.label(head, 15, Palette.INK_SOFT, true))
+	for r in Controls.ROWS:
+		var what := VBoxContainer.new()
+		what.add_theme_constant_override("separation", -4)
+		what.add_child(Palette.label(r[0], 17, Palette.INK, true))
+		if r[3] != "":
+			what.add_child(Palette.label(r[3], 13, Palette.INK_SOFT))
+		grid.add_child(what)
+		var keys := HBoxContainer.new()
+		keys.add_theme_constant_override("separation", 4)
+		keys.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		for k in r[1]:
+			keys.add_child(Controls.keycap(k))
+		grid.add_child(keys)
+		var pad := Palette.label(r[2], 15, Palette.INK_SOFT, true)
+		pad.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		grid.add_child(pad)
+	box.add_child(grid)
+	return box
+
+
+func _tab(parent: Control, text: String, on: bool) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.toggle_mode = true
+	b.button_pressed = on
+	b.custom_minimum_size = Vector2(150, 44)
+	b.add_theme_stylebox_override("normal", Palette.box(Color.WHITE))
+	b.add_theme_stylebox_override("pressed", Palette.box(Palette.TURMERIC))
+	b.add_theme_stylebox_override("hover_pressed", Palette.box(Palette.TURMERIC_LIGHT))
+	b.add_theme_font_size_override("font_size", 19)
+	b.pressed.connect(func(): Audio.play("ui_click", 0.0))
+	parent.add_child(b)
+	return b
 
 
 func _button(parent: Control, text: String, cb: Callable) -> Button:

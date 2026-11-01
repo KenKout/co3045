@@ -31,6 +31,15 @@ var _banner: PanelContainer
 var _banner_title: Label
 var _banner_desc: Label
 var _order_sig := ""
+var _tl: PanelContainer
+var guide: Guide
+var _arrow: GuideArrow
+var _tracker: PanelContainer
+var _tr_title: Label
+var _tr_step: Label
+var _tr_tips: Label
+var _tr_foot: Label
+var _guide_cd := 0.0
 
 const VIGNETTE_SHADER := """
 shader_type canvas_item;
@@ -65,6 +74,7 @@ func _ready() -> void:
 
 	# ---- top-left: level, clock, wallet
 	var tl := _panel(root, Control.PRESET_TOP_LEFT, Vector2(20, 18))
+	_tl = tl
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	tl.add_child(v)
@@ -207,12 +217,101 @@ func _ready() -> void:
 	ks.content_margin_top = 4
 	ks.content_margin_bottom = 6
 	keys.add_theme_stylebox_override("panel", ks)
-	keys.add_child(Palette.label("Shift chạy  ·  Space thăng bằng  ·  E lấy / giao  ·  R thúng sau  ·  Q chuyển hàng  ·  C đổi vai  ·  F rao  ·  Esc dừng", 15, Palette.CREAM))
+	keys.add_child(Palette.label("Esc  tạm dừng, xem phím tắt", 15, Palette.CREAM))
 	keys.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	keys.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	keys.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	keys.position += Vector2(-20, -14)
 	root.add_child(keys)
+	_build_tracker(root)
+
+
+## Left-side objective tracker (click or Tab to track the next task).
+func _build_tracker(root: Control) -> void:
+	guide = Guide.new(level)
+	_arrow = GuideArrow.new()
+	_arrow.level = level
+	level.entities.add_child(_arrow)
+	_tracker = PanelContainer.new()
+	var sb := Palette.box(Color(Palette.INK, 0.78), Palette.INK, 14, 0, false)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 16
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	_tracker.add_theme_stylebox_override("panel", sb)
+	_tracker.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	_tracker.position = Vector2(20, 190)
+	_tracker.custom_minimum_size.x = 320
+	_tracker.mouse_filter = Control.MOUSE_FILTER_STOP
+	_tracker.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_tracker.tooltip_text = "Bấm (hoặc Tab) để theo dõi việc khác"
+	_tracker.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			_cycle_guide())
+	_tracker.mouse_entered.connect(func(): sb.bg_color = Color(Palette.INK, 0.9))
+	_tracker.mouse_exited.connect(func(): sb.bg_color = Color(Palette.INK, 0.78))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tracker.add_child(row)
+	var mark := Widgets.Diamond.new()
+	mark.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(mark)
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 2)
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(col)
+	_tr_title = Palette.label("", 19, Palette.TURMERIC_LIGHT, true)
+	_tr_step = Palette.label("", 18, Palette.CREAM, true)
+	_tr_tips = Palette.label("", 15, Color(Palette.CREAM, 0.8))
+	_tr_foot = Palette.label("", 13, Color(Palette.CREAM, 0.6), true)
+	for l in [_tr_title, _tr_step, _tr_tips, _tr_foot]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 280
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		col.add_child(l)
+	root.add_child(_tracker)
+
+
+func _cycle_guide() -> void:
+	guide.cycle()
+	Audio.play("ui_click", 0.0)
+	_guide_cd = 0.0
+
+
+func _input(event: InputEvent) -> void:
+	# _input (not _unhandled_input) so Tab is not eaten by GUI focus navigation.
+	if event.is_action_pressed("guide_next") and level.accepting_input():
+		_cycle_guide()
+		get_viewport().set_input_as_handled()
+
+
+func _update_tracker(dt: float) -> void:
+	_tracker.position.y = _tl.position.y + _tl.size.y + 14
+	_guide_cd -= dt
+	if _guide_cd <= 0.0:
+		_guide_cd = 0.25
+		guide.refresh()
+	var o := guide.tracked()
+	_tracker.visible = not o.is_empty() and level.accepting_input()
+	if o.is_empty():
+		_arrow.target = Guide.NO_TARGET
+		return
+	_tr_title.text = o["title"]
+	var k: String = o.get("keys", "")
+	_tr_step.text = o["step"] + ("   [%s]" % k if k != "" else "")
+	_tr_tips.text = "\n".join(o["tips"])
+	_tr_tips.visible = not o["tips"].is_empty()
+	var foot := []
+	var p: Player = level.local_player()
+	var tgt: Vector3 = o["target"]
+	if p and tgt != Guide.NO_TARGET:
+		foot.append("%d m" % int(Guide._d2(p.global_position, tgt)))
+	if guide.objectives.size() > 1:
+		foot.append("Tab đổi việc  %d/%d" % [guide.tracked_index() + 1, guide.objectives.size()])
+	_tr_foot.text = "  ·  ".join(foot)
+	_tr_foot.visible = not foot.is_empty()
+	_arrow.target = tgt
 
 
 func _panel(root: Control, preset: int, offset: Vector2) -> PanelContainer:
@@ -310,6 +409,7 @@ func _process(dt: float) -> void:
 	_event_chip.visible = not chips.is_empty() and not (level.tutorial and _coach.visible)
 	_event_label.text = "  ·  ".join(chips)
 	_refresh_orders()
+	_update_tracker(dt)
 	if level.tutorial:
 		level.tutorial.update(dt)
 		_coach.visible = level.tutorial.visible()

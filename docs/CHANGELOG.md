@@ -67,6 +67,9 @@ Quy định môn học: mọi thay đổi so với GDD trong A02 phải được
 | 2026-10-31 | Kiểm thử | — → **phiếu chơi thử** `docs/PLAYTEST_FORM.md` | Chuẩn bị playtest người thật: danh sách hành vi cần quan sát (R, Q, C, F, núp, rón rén) và thang điểm 1–5 | |
 | 2026-10-31 | Kiểm thử | Bot không biết né dân phòng → **bot núp dưới mái hiên khi dân phòng gần (≤ 9,5 m) đang nhìn về phía nó hoặc đang nghi ngờ / đuổi nó** | Số liệu cân bằng Chợ Đêm trước đây vô nghĩa vì bot luôn bị bắt 3 lần. Chợ Đêm: bot giờ hết ca, 159–225k (chỉ tiêu 260k, người chơi núp giỏi hơn bot nên giữ). Hẻm Sâu vẫn quá khó với bot (bị chó sủa kéo dân phòng tới); chưa đổi chỉ tiêu, chờ playtest người thật. Đã thử cho bot tránh dân phòng đang tìm kiếm nhưng kết quả tệ hơn nên bỏ | bot `--solo=3`, `--solo=5` |
 
+| 2026-10-29 | UI | — → **Bảng theo dõi việc bên trái** (việc đang theo dõi, bước tiếp theo, mẹo, khoảng cách; Tab hoặc bấm chuột để đổi việc) và **mũi tên dưới chân** theo đường A* tới mục tiêu, vòng sáng ở đích. Tắt được trong Cài đặt | Người chơi mới không biết phải làm gì tiếp; có thêm nhiều phím (R, Q, C, F) | `world/guide.gd`, `world/guide_arrow.gd` |
+| 2026-10-29 | UI | Dòng gợi ý dài cả 8 phím ở góc phải → **"Esc tạm dừng, xem phím tắt"**; menu tạm dừng có tab **Phím tắt** (bàn phím + tay cầm) và **Cài đặt** | Dòng gợi ý quá dài, khó đọc | `ui/controls.gd`, `ui/pause_menu.gd` |
+
 ## Cần làm sau playtest người thật
 
 Thêm dòng vào bảng trên cho mỗi thay đổi rút ra từ [PLAYTEST.md](PLAYTEST.md).

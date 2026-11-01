@@ -214,3 +214,18 @@ static func world_row(suffix := "") -> HBoxContainer:
 	h.add_child(Palette.label("Ngày %d · %s%s" % [day, Balance.weekday(day), suffix], 19, Palette.INK, true))
 	h.add_child(Palette.label("Ví %s" % Balance.format_money(int(w.get("wallet", 0))), 19, Palette.LEAF, true))
 	return h
+
+
+
+## Quest-style diamond marker for the objective tracker.
+class Diamond extends Control:
+	func _init() -> void:
+		custom_minimum_size = Vector2(18, 24)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	func _draw() -> void:
+		var c := Vector2(9, 12)
+		var pts := PackedVector2Array([c + Vector2(0, -8), c + Vector2(7, 0), c + Vector2(0, 8), c + Vector2(-7, 0)])
+		draw_colored_polygon(pts, Palette.TURMERIC)
+		pts.append(pts[0])
+		draw_polyline(pts, Palette.CREAM, 1.5, true)

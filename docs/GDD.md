@@ -653,6 +653,8 @@ flowchart TD
 | Trên trái | Đồng hồ (đỏ khi ≤ 15 s), tên màn, tiền / chỉ tiêu, thanh tiền có vạch 1★ 2★ 3★, số lần bị bắt (Chợ Đêm) |
 | Trên phải | Danh sách đơn đang chờ: biểu tượng món và thanh kiên nhẫn xanh → vàng → đỏ |
 | Dưới trái | Đòn gánh: hai thúng (Trước / Sau), 3 ô món mỗi thúng, thanh lắc với vạch đỏ ngưỡng đổ, chỉ báo lệch cân |
+| Trái, dưới đồng hồ | Bảng theo dõi việc: việc đang theo dõi, bước tiếp theo và phím, mẹo theo ngữ cảnh (đang gánh chè, lệch cân, khách sắp bỏ đi), khoảng cách. Tab / bấm chuột đổi việc. Khi bị dân phòng để ý, bảng tự chuyển sang "chạy vào mái hiên" |
+| Dưới chân người chơi | Mũi tên vàng theo đường A* tới mục tiêu, vòng sáng ở đích; ẩn khi đã đủ gần để bấm E |
 | Dưới giữa | Chữ cho biết E sẽ làm gì ("E Lấy Bánh mì", "E Giao hàng", "Hai thúng đã đầy") |
 | Giữa trên | Hướng dẫn từng bước (Hẻm Nhà), thông báo sự kiện |
 | Toàn màn | Viền đỏ mờ khi thúng lắc gần ngưỡng hoặc vừa đổ |

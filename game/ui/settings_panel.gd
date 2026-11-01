@@ -25,6 +25,7 @@ func _ready() -> void:
 		s.drag_ended.connect(func(_c): Audio.play("ui_click", 0.0))
 		row.add_child(s)
 		add_child(row)
+	add_child(_toggle("Mũi tên chỉ đường dưới chân", "guide_arrow"))
 	var shake := CheckButton.new()
 	shake.text = "Rung màn hình"
 	shake.button_pressed = Save.setting("shake")
@@ -35,3 +36,14 @@ func _ready() -> void:
 	shake.add_theme_font_override("font", Palette.body_bold)
 	shake.toggled.connect(func(on): Save.set_setting("shake", on))
 	add_child(shake)
+
+
+func _toggle(text: String, key: String) -> CheckButton:
+	var b := CheckButton.new()
+	b.text = text
+	b.button_pressed = Save.setting(key)
+	for c in ["font_color", "font_pressed_color", "font_hover_color", "font_focus_color"]:
+		b.add_theme_color_override(c, Palette.INK)
+	b.add_theme_font_override("font", Palette.body_bold)
+	b.toggled.connect(func(on): Save.set_setting(key, on))
+	return b

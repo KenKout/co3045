@@ -50,7 +50,8 @@ Thử trên một máy: chạy hai cửa sổ game, một cửa sổ mở phòng
 | Chạy | giữ Shift | RB |
 | Giữ thăng bằng | giữ Space | B |
 | Lấy / giao / khiêng mâm; dùng đồ trong xóm | E hoặc Enter | A |
-| Tạm dừng | Esc hoặc P | Start |
+| Đổi việc đang theo dõi | Tab (hoặc bấm vào bảng bên trái) | D-pad lên |
+| Tạm dừng (có bảng phím tắt đầy đủ) | Esc hoặc P | Start |
 
 ## Tài liệu
 

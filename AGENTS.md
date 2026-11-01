@@ -43,6 +43,8 @@ Thêm `--rendering-driver opengl3 --rendering-method gl_compatibility` để xem
 
 **Quy tắc mạng:** host (peer 1) quyết định đồng hồ, tiền, đơn, inventory, AI và mâm cỗ. Mỗi máy tự mô phỏng di chuyển và độ lắc thúng của nhân vật mình. Hành động của người chơi đi qua RPC `_req_*` tới host, host kiểm tra rồi phát lại. Chơi đơn dùng `OfflineMultiplayerPeer` nên đi cùng đường code; đừng viết nhánh riêng cho chơi đơn.
 
+Phím mới: thêm vào `Game._register_inputs` **và** `ui/controls.gd` (bảng phím tắt trong menu tạm dừng).
+
 ## Quy ước code
 
 - Tab, static typing. Ghi chú `##` ở đầu file nói file đó làm gì.

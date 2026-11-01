@@ -8,7 +8,7 @@ var path := PATH
 
 var data := {
 	"stars": {},
-	"settings": {"master": 0.8, "music": 0.6, "sfx": 0.9, "shake": true},
+	"settings": {"master": 0.8, "music": 0.6, "sfx": 0.9, "shake": true, "guide_arrow": true},
 	"name": "",
 	"last_ip": "127.0.0.1",
 	# Host-owned world: in co-op the room plays in the host's world (wallet, upgrades, calendar).
