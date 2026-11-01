@@ -1,0 +1,838 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GÁNH! · CO3045 Lập trình Game</title>
+<style>
+@font-face { font-family: "Baloo 2"; src: url("fonts/Baloo2.ttf") format("truetype"); font-weight: 400 800; font-display: block; }
+@font-face { font-family: "Nunito"; src: url("fonts/Nunito.ttf") format("truetype"); font-weight: 200 1000; font-display: block; }
+
+:root {
+  --ink: #2b1d14; --ink-soft: #5a4232; --cream: #fff4e0; --paper: #f7e3c3;
+  --turmeric: #f2a541; --turmeric-light: #f7c072; --terracotta: #c8553d; --terracotta-dark: #9e3d29;
+  --leaf: #4e8a4a; --leaf-light: #8cc084; --danger: #b23a2b; --night: #1f2a44; --lantern: #ffb347;
+  --teal: #2a9d8f;
+  --radius: 22px;
+  --shadow: 0 10px 0 -2px rgba(43,29,20,.18), 0 18px 34px rgba(43,29,20,.18);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; background: #1b130d; overflow: hidden; }
+body { font-family: "Nunito", system-ui, sans-serif; font-weight: 600; color: var(--ink); -webkit-font-smoothing: antialiased; }
+::selection { background: var(--turmeric); color: var(--ink); }
+
+/* 1920x1080 stage, scaled to fit */
+#deck { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform-origin: 0 0; }
+.slide {
+  position: absolute; inset: 0; overflow: hidden; background: var(--cream);
+  opacity: 0; visibility: hidden; transition: opacity .45s cubic-bezier(.16,1,.3,1), visibility 0s .45s;
+}
+.slide.on { opacity: 1; visibility: visible; transition: opacity .45s cubic-bezier(.16,1,.3,1); }
+.slide.on .rise { animation: rise .7s cubic-bezier(.16,1,.3,1) both; }
+.slide.on .rise.d1 { animation-delay: .08s } .slide.on .rise.d2 { animation-delay: .16s }
+.slide.on .rise.d3 { animation-delay: .24s } .slide.on .rise.d4 { animation-delay: .32s }
+@keyframes rise { from { opacity: 0; transform: translateY(26px) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .slide, .slide.on .rise { animation: none !important; transition: none !important; } }
+
+/* awning stripe: the deck's one recurring motif */
+.awning { position: absolute; left: 0; right: 0; top: 0; height: 34px;
+  background: repeating-linear-gradient(90deg, var(--terracotta) 0 96px, var(--cream) 96px 192px);
+  box-shadow: 0 6px 0 rgba(43,29,20,.12); }
+.awning::after { content: ""; position: absolute; left: 0; right: 0; bottom: -18px; height: 18px;
+  background: radial-gradient(circle at 48px 0, var(--terracotta) 47px, transparent 48px) 0 0 / 192px 18px repeat-x,
+              radial-gradient(circle at 144px 0, var(--cream) 47px, transparent 48px) 0 0 / 192px 18px repeat-x; }
+.awning.teal { background: repeating-linear-gradient(90deg, var(--teal) 0 96px, var(--cream) 96px 192px); }
+.awning.teal::after { background: radial-gradient(circle at 48px 0, var(--teal) 47px, transparent 48px) 0 0 / 192px 18px repeat-x,
+              radial-gradient(circle at 144px 0, var(--cream) 47px, transparent 48px) 0 0 / 192px 18px repeat-x; }
+.awning.night { background: repeating-linear-gradient(90deg, #3d5a80 0 96px, #e0e6f0 96px 192px); }
+.awning.night::after { background: radial-gradient(circle at 48px 0, #3d5a80 47px, transparent 48px) 0 0 / 192px 18px repeat-x,
+              radial-gradient(circle at 144px 0, #e0e6f0 47px, transparent 48px) 0 0 / 192px 18px repeat-x; }
+
+.pad { position: absolute; inset: 120px 120px 96px 120px; }
+h1, h2, h3 { font-family: "Baloo 2", sans-serif; font-weight: 800; letter-spacing: -0.02em; line-height: .98; text-wrap: balance; }
+h2 { font-size: 92px; margin-bottom: 34px; }
+h3 { font-size: 40px; line-height: 1.05; margin-bottom: 10px; }
+p, li { font-size: 30px; line-height: 1.42; text-wrap: pretty; }
+.lead { font-size: 38px; line-height: 1.32; font-weight: 700; max-width: 26ch; }
+.soft { color: var(--ink-soft); }
+.small { font-size: 23px; line-height: 1.4; }
+b, strong { font-weight: 900; }
+code, .mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-weight: 600; }
+.hl { background: linear-gradient(transparent 58%, rgba(242,165,65,.55) 58%); padding: 0 .08em; }
+
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 64px; height: 100%; }
+.grid-7-5 { display: grid; grid-template-columns: 7fr 5fr; gap: 64px; height: 100%; align-items: start; }
+.grid-5-7 { display: grid; grid-template-columns: 5fr 7fr; gap: 64px; height: 100%; align-items: start; }
+
+.shot { border: 4px solid var(--ink); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); background: #000; }
+.shot img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.tag { display: inline-flex; align-items: center; gap: 10px; padding: 6px 18px 8px; border: 3px solid var(--ink); border-radius: 999px;
+  background: var(--turmeric); font-weight: 900; font-size: 22px; box-shadow: 0 4px 0 rgba(43,29,20,.25); }
+.tag.leaf { background: var(--leaf-light); } .tag.cream { background: #fff; } .tag.night { background: var(--night); color: var(--cream); }
+.key { display: inline-block; min-width: 48px; padding: 2px 14px 5px; border: 3px solid var(--ink); border-bottom-width: 7px;
+  border-radius: 12px; background: #fff; font-weight: 900; font-size: 26px; text-align: center; line-height: 1.25; }
+
+.foot { position: absolute; left: 120px; right: 120px; bottom: 34px; display: flex; justify-content: space-between;
+  font-size: 20px; font-weight: 800; color: var(--ink-soft); }
+.dark .foot { color: rgba(255,244,224,.6); }
+.dark { background: var(--night); color: var(--cream); }
+.dark .soft { color: rgba(255,244,224,.72); }
+
+/* tables */
+table { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 26px; }
+th { text-align: left; font-size: 21px; font-weight: 900; color: var(--ink-soft); padding: 0 18px 12px; }
+td { padding: 15px 18px; border-top: 2px solid rgba(43,29,20,.13); vertical-align: top; line-height: 1.3; }
+td:first-child { font-weight: 900; white-space: nowrap; }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+
+/* nav chrome */
+#progress { position: fixed; left: 0; bottom: 0; height: 6px; background: var(--turmeric); transition: width .4s cubic-bezier(.16,1,.3,1); z-index: 10; }
+#hint { position: fixed; right: 18px; bottom: 16px; z-index: 10; font: 700 13px "Nunito"; color: rgba(255,244,224,.55); }
+#notes { position: fixed; left: 0; right: 0; bottom: 6px; z-index: 11; display: none; padding: 16px 28px 18px;
+  background: rgba(27,19,13,.94); color: var(--cream); font: 600 18px/1.45 "Nunito"; max-height: 34vh; overflow: auto; }
+#notes.show { display: block; }
+#notes b { color: var(--turmeric-light); }
+
+/* ---- specific slides ---- */
+.cover .bg { position: absolute; inset: 0; }
+.cover .bg img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); }
+.slide.on.cover .bg img { animation: drift 18s ease-out both; }
+@keyframes drift { from { transform: scale(1.12) translateX(-1.5%) } to { transform: scale(1.04) } }
+.cover .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(255,244,224,.97) 0%, rgba(255,244,224,.9) 34%, rgba(255,244,224,0) 62%); }
+.cover h1 { font-size: 300px; line-height: .8; letter-spacing: -0.035em; color: var(--ink); text-shadow: 0 10px 0 rgba(242,165,65,.9); }
+.cover .sub { font-size: 44px; font-weight: 800; margin-top: 46px; max-width: 18ch; line-height: 1.2; }
+
+.facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 54px; border-top: 3px solid var(--ink); }
+.facts div { padding: 22px 26px 0 0; }
+.facts dt { font-size: 21px; font-weight: 900; color: var(--terracotta-dark); }
+.facts dd { font-size: 30px; font-weight: 800; line-height: 1.25; margin-top: 4px; }
+
+.usp { display: grid; grid-template-columns: 150px 1fr; gap: 10px 36px; align-items: baseline; margin-top: 10px; }
+.usp .big { font-family: "Baloo 2"; font-weight: 800; font-size: 120px; line-height: .9; color: var(--turmeric); -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; }
+.usp h3 { font-size: 48px; }
+.usp p { font-size: 28px; max-width: 34ch; margin-bottom: 34px; }
+
+.eq { font-family: "Baloo 2"; font-weight: 700; font-size: 64px; line-height: 1.1; padding: 34px 40px 30px; background: #fff;
+  border: 4px solid var(--ink); border-radius: var(--radius); box-shadow: var(--shadow); white-space: nowrap; }
+.eq i { font-style: normal; color: var(--terracotta); }
+.legend { display: grid; grid-template-columns: auto 1fr; gap: 8px 22px; margin-top: 30px; font-size: 25px; }
+.legend b { font-family: "Baloo 2"; font-size: 30px; color: var(--terracotta-dark); }
+
+.statrow { display: flex; gap: 52px; margin-top: 40px; }
+.stat .n { font-family: "Baloo 2"; font-weight: 800; font-size: 96px; line-height: .9; }
+.stat .l { font-size: 22px; font-weight: 800; color: var(--ink-soft); margin-top: 6px; max-width: 14ch; }
+.dark .stat .l { color: rgba(255,244,224,.7); }
+
+.lvl { display: grid; grid-template-columns: repeat(6, 1fr); gap: 22px; margin-top: 8px; }
+.lvl figure { display: flex; flex-direction: column; }
+.lvl .shot { aspect-ratio: 4/5; border-radius: 18px; }
+.lvl figcaption { padding-top: 16px; }
+.lvl .name { font-family: "Baloo 2"; font-weight: 800; font-size: 38px; line-height: 1; }
+.lvl .meta { font-size: 19px; font-weight: 800; color: var(--terracotta-dark); margin: 4px 0 8px; }
+.lvl .new { font-size: 21px; line-height: 1.35; }
+.curve { position: relative; height: 56px; margin: 0 0 26px; }
+
+.collage { position: relative; height: 100%; }
+.collage .shot { position: absolute; }
+
+.callout { position: absolute; width: 50px; height: 50px; border-radius: 50%; background: var(--turmeric); border: 4px solid var(--ink);
+  font: 800 28px/40px "Baloo 2"; text-align: center; box-shadow: 0 4px 0 rgba(43,29,20,.35); transform: translate(-50%, -50%); }
+.callist { list-style: none; counter-reset: c; }
+.callist li { counter-increment: c; display: grid; grid-template-columns: 52px 1fr; gap: 18px; font-size: 25px; line-height: 1.35; margin-bottom: 20px; }
+.callist li::before { content: counter(c); width: 44px; height: 44px; border-radius: 50%; background: var(--turmeric); border: 3px solid var(--ink);
+  font: 800 25px/36px "Baloo 2"; text-align: center; }
+.callist b { display: block; font-size: 27px; }
+
+.swatches { display: flex; gap: 18px; flex-wrap: wrap; margin: 6px 0 34px; }
+.sw { width: 132px; }
+.sw i { display: block; height: 96px; border: 4px solid var(--ink); border-radius: 18px; box-shadow: 0 5px 0 rgba(43,29,20,.2); }
+.sw span { display: block; font-size: 19px; font-weight: 900; margin-top: 10px; }
+.sw em { font-style: normal; font-size: 16px; color: var(--ink-soft); font-family: ui-monospace, Menlo, monospace; }
+
+.layers { display: grid; gap: 16px; }
+.layer { display: grid; grid-template-columns: 250px 1fr; align-items: center; gap: 28px; padding: 20px 28px; border: 4px solid var(--ink);
+  border-radius: 20px; background: #fff; box-shadow: 0 6px 0 rgba(43,29,20,.16); }
+.layer h3 { margin: 0; font-size: 36px; }
+.layer p { font-size: 23px; line-height: 1.35; }
+.layer code { font-size: 20px; color: var(--terracotta-dark); }
+
+.checks { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 40px; }
+.check { display: grid; grid-template-columns: 38px 1fr; gap: 16px; font-size: 24px; line-height: 1.35; }
+.check::before { content: ""; width: 34px; height: 34px; border-radius: 10px; border: 3px solid var(--ink); margin-top: 2px;
+  background: var(--leaf-light) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.2 4.2L19 7' fill='none' stroke='%232b1d14' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/24px no-repeat; }
+.check b { display: block; font-size: 26px; }
+
+.roles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px; }
+.role { border-top: 8px solid var(--turmeric); padding-top: 22px; }
+.role:nth-child(2) { border-color: var(--teal); } .role:nth-child(3) { border-color: var(--terracotta); } .role:nth-child(4) { border-color: #8e6cc0; }
+.role .who { font-family: "Baloo 2"; font-weight: 800; font-size: 34px; line-height: 1.05; margin-bottom: 4px; }
+.role .blank { display: inline-block; min-width: 230px; border-bottom: 3px dashed rgba(43,29,20,.35); color: var(--ink-soft); font-size: 26px; margin-bottom: 14px; }
+.role p { font-size: 22px; line-height: 1.38; }
+.role code { font-size: 17px; color: var(--terracotta-dark); display: block; margin-top: 10px; line-height: 1.5; }
+
+.bigq h1 { font-size: 230px; line-height: .85; color: var(--cream); text-shadow: 0 10px 0 var(--terracotta); }
+
+.pill-steps { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+
+svg text { font-family: "Nunito"; font-weight: 800; }
+
+@media print {
+  html, body { overflow: visible; background: none; height: auto; }
+  #deck { position: static; transform: none !important; width: 1920px; height: auto; }
+  .slide { position: relative; opacity: 1; visibility: visible; width: 1920px; height: 1080px; page-break-after: always; break-after: page; }
+  .slide .rise { animation: none !important; }
+  #progress, #hint, #notes { display: none !important; }
+  @page { size: 1920px 1080px; margin: 0; }
+}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 · Cover -->
+<section class="slide cover" data-notes="<b>Mở đầu (30 s).</b> Giới thiệu nhóm và tên game. Câu chốt: game về người bán hàng rong, và cái khó nằm ở việc giữ cho hai thúng hàng không đổ.">
+  <div class="bg"><img src="img/hero.webp" alt="Phố Cổ: người bán gánh hàng giữa sạp chợ, xe máy chạy trên đường"></div>
+  <div class="scrim"></div>
+  <div class="pad" style="top:170px">
+    <h1 class="rise">GÁNH!</h1>
+    <p class="sub rise d1">Gánh hàng rong qua phố Sài Gòn. Thúng lắc theo vật lý thật, lắc quá thì đổ.</p>
+    <div class="pill-steps rise d2" style="margin-top:56px">
+      <span class="tag">CO3045 · Lập trình Game</span>
+      <span class="tag cream">Godot 4.7</span>
+      <span class="tag cream">1–4 người · LAN</span>
+    </div>
+  </div>
+  <div class="foot" style="color:var(--ink-soft)"><span>Nhóm ______ · HCMUT</span><span></span></div>
+</section>
+
+<!-- 2 · Pitch -->
+<section class="slide" data-notes="<b>High concept.</b> Đọc to câu đầu. Nhấn mạnh: người chơi không né chướng ngại kiểu chạm là chết, mà phải điều chỉnh gia tốc của chính mình.">
+  <div class="awning"></div>
+  <div class="pad grid-7-5" style="align-items:center">
+    <div>
+      <h2 class="rise">Một ca bán hàng, ba phút, hai thúng hàng</h2>
+      <p class="lead rise d1">Nhận đơn, lấy hàng ở sạp, gánh qua phố và giao trước khi khách bỏ đi. Mọi cú <span class="hl">tăng tốc, phanh, rẽ</span> đều làm thúng lắc.</p>
+      <dl class="facts rise d2">
+        <div><dt>Thể loại</dt><dd>Co-op physics party</dd></div>
+        <div><dt>Người chơi</dt><dd>1 offline, 2–4 qua LAN</dd></div>
+        <div><dt>Nền tảng</dt><dd>Windows, Linux, Web</dd></div>
+        <div><dt>Cho ai</dt><dd>Nhóm bạn 18–25 tuổi</dd></div>
+      </dl>
+    </div>
+    <div class="shot rise d3" style="height:720px"><img src="img/closeup.webp" alt="Cận cảnh người bán đội nón lá, gánh hai thúng tre"></div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 3 · USP -->
+<section class="slide" data-notes="<b>USP.</b> Ba điểm khác biệt. Điểm 1 là cốt lõi kỹ thuật của môn (vật lý). Điểm 3 nối với mạng (mâm cỗ hai người).">
+  <div class="awning teal"></div>
+  <div class="pad grid-5-7">
+    <div>
+      <h2 class="rise">Điều làm GÁNH! khác</h2>
+      <p class="rise d1 soft" style="max-width:20ch">Cùng một đường đi: gánh bánh mì thì chạy thoải mái, gánh chè thì phải đi bộ và giữ thăng bằng khi rẽ.</p>
+      <div class="shot rise d2" style="height:380px;margin-top:40px"><img src="img/night.webp" alt="Chợ Đêm với dân phòng tuần tra"></div>
+    </div>
+    <div class="usp" style="padding-top:20px">
+      <div class="big rise d1">1</div><div class="rise d1"><h3>Vật lý là luật chơi</h3><p>Mỗi thúng là một con lắc tắt dần, kích thích bởi gia tốc của vai. Người chơi đoán trước được vì công thức không ngẫu nhiên.</p></div>
+      <div class="big rise d2">2</div><div class="rise d2"><h3>Bối cảnh Việt Nam</h3><p>Nón lá, đòn gánh, trứng vịt lộn, chè ba màu, xe máy bóp còi, dân phòng dẹp vỉa hè, mâm cỗ đám cưới.</p></div>
+      <div class="big rise d3">3</div><div class="rise d3"><h3>Co-op bằng vật lý</h3><p>Mâm cỗ phải hai người khiêng, nối với tay hai người bằng lò xo. Lệch nhịp là nghiêng, nghiêng quá là đổ.</p></div>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 4 · References -->
+<section class="slide" data-notes="<b>Game tham khảo.</b> Với mỗi game: lấy gì, và GÁNH! làm khác thế nào. Không nói 'giống Overcooked' mà nói rõ phần khác.">
+  <div class="awning"></div>
+  <div class="pad">
+    <h2 class="rise">Học từ ai, khác ở đâu</h2>
+    <table class="rise d1">
+      <thead><tr><th style="width:23%">Game</th><th style="width:37%">Lấy</th><th>GÁNH! làm khác</th></tr></thead>
+      <tbody>
+        <tr><td>Overcooked! 2</td><td>Nhận đơn → chuẩn bị → giao dưới áp lực giờ; hệ 1–3 sao</td><td>Bỏ khâu nấu. Áp lực nằm ở việc <b>di chuyển</b> hàng</td></tr>
+        <tr><td>Moving Out</td><td>Khiêng đồ bằng vật lý, hai người cùng khiêng</td><td>Con lắc có công thức rõ, nên ít hỗn loạn ngẫu nhiên, học được</td></tr>
+        <tr><td>Totally Reliable<br>Delivery Service</td><td>Cái vui khi hàng rơi vỡ</td><td>Đổ hàng có giá: mất đơn, mất thời gian, mất sao</td></tr>
+        <tr><td>Mark of the Ninja</td><td>Vùng nhìn của lính gác vẽ trên sàn, trạng thái nghi ngờ trước khi đuổi</td><td>Dân phòng chỉ đuổi người <b>đang gánh hàng</b>; né bằng mái hiên</td></tr>
+        <tr><td>Stardew Valley</td><td>Vòng lặp ngày, ví, nâng cấp, khách quen có tên</td><td>Mỗi ngày đúng một ca; ngày là tài nguyên</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 5 · Core loop -->
+<section class="slide" data-notes="<b>Core loop.</b> Vòng ngắn 15–25 s cho một đơn. Vòng dài là một ca 2:30–3:20. Vòng ngày: ca → về xóm → mua nâng cấp → ngủ.">
+  <div class="awning"></div>
+  <div class="pad grid-5-7" style="align-items:center">
+    <div>
+      <h2 class="rise">Vòng lặp cốt lõi</h2>
+      <p class="rise d1" style="max-width:22ch">Một đơn mất 15–25 giây. Một ca 2:30–3:20. Mỗi ngày bán đúng một ca, tối về xóm tiêu tiền rồi ngủ.</p>
+      <div class="rise d2" style="margin-top:40px;display:grid;gap:16px">
+        <div><span class="tag leaf">Thắng</span> <span class="small">&nbsp;hết giờ, tiền ≥ chỉ tiêu (2★ ×1,3 · 3★ ×1,6)</span></div>
+        <div><span class="tag" style="background:#f4a3a3">Thua</span> <span class="small">&nbsp;hết giờ chưa đủ, hoặc bị bắt 3 lần</span></div>
+      </div>
+    </div>
+    <svg class="rise d1" viewBox="0 0 980 780" width="980" height="780" aria-label="Sơ đồ vòng lặp">
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2b1d14"/></marker>
+      </defs>
+      <g fill="none" stroke="#2b1d14" stroke-width="5" marker-end="url(#ah)">
+        <path d="M640 150 C 760 170, 800 220, 800 290"/>
+        <path d="M800 450 C 790 540, 740 620, 670 640"/>
+        <path d="M380 650 C 220 620, 140 540, 130 450"/>
+        <path d="M130 300 C 140 200, 230 140, 380 128"/>
+      </g>
+      <path d="M640 330 C 560 310, 520 280, 480 200" fill="none" stroke="#b23a2b" stroke-width="4" stroke-dasharray="10 9" marker-end="url(#ah)"/>
+      <text x="330" y="300" fill="#b23a2b" font-size="24">lắc quá ngưỡng: món văng ra,</text><text x="330" y="330" fill="#b23a2b" font-size="24">quay lại lấy hàng</text>
+      <g font-size="30">
+        <g transform="translate(470 120)"><rect x="-200" y="-52" width="400" height="104" rx="26" fill="#f2a541" stroke="#2b1d14" stroke-width="5"/><text text-anchor="middle" y="-6">Khách gọi đơn</text><text text-anchor="middle" y="28" font-size="22" fill="#5a4232">bong bóng + thanh kiên nhẫn</text></g>
+        <g transform="translate(800 370)"><rect x="-175" y="-66" width="350" height="132" height="124" rx="26" fill="#fff" stroke="#2b1d14" stroke-width="5"/><text text-anchor="middle" y="-14">Lấy hàng ở sạp</text><text text-anchor="middle" y="22" font-size="22" fill="#5a4232">E thúng trước · R thúng sau</text><text text-anchor="middle" y="50" font-size="22" fill="#5a4232">giữ hai thúng cân</text></g>
+        <g transform="translate(490 650)"><rect x="-170" y="-62" width="340" height="124" rx="26" fill="#2a9d8f" stroke="#2b1d14" stroke-width="5"/><text text-anchor="middle" y="-14" fill="#fff4e0">Gánh qua phố</text><text text-anchor="middle" y="22" font-size="22" fill="#fff4e0">kiểm soát độ lắc, né xe,</text><text text-anchor="middle" y="50" font-size="22" fill="#fff4e0">núp dân phòng, tránh chó</text></g>
+        <g transform="translate(150 370)"><rect x="-145" y="-66" width="290" height="132" height="124" rx="26" fill="#8cc084" stroke="#2b1d14" stroke-width="5"/><text text-anchor="middle" y="-14">Giao, nhận tiền</text><text text-anchor="middle" y="22" font-size="22" fill="#2b1d14">giá × (0,6 + 0,4 ×</text><text text-anchor="middle" y="50" font-size="22" fill="#2b1d14">kiên nhẫn còn)</text></g>
+      </g>
+    </svg>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 6 · Physics -->
+<section class="slide" data-notes="<b>Vật lý (phần quan trọng nhất khi vấn đáp).</b> Giải thích từng ký hiệu. Tích phân semi-implicit Euler, 4 bước con mỗi khung 60 Hz; unit test kiểm chu kỳ 1,554 s khớp lý thuyết và kết quả không phụ thuộc frame rate. Demo bên phải chạy đúng công thức đó bằng JavaScript.">
+  <div class="awning"></div>
+  <div class="pad grid2">
+    <div>
+      <h2 class="rise">Mỗi thúng là một con lắc</h2>
+      <div class="eq rise d1">θ″ = −<i>g</i>/<i>L</i>·sin θ − <i>a</i>/<i>L</i>·cos θ − <i>c</i>·θ′</div>
+      <div class="legend rise d2">
+        <b>a</b><span>gia tốc điểm treo: thân người + 0,25 × gia tốc do đòn gánh xoay</span>
+        <b>L</b><span>dây thúng 0,6 m → chu kỳ T = 2π√(L/g) = 1,554 s</span>
+        <b>c</b><span>damping 1,9 s⁻¹; giữ Space thì 5,0 s⁻¹</span>
+        <b>θ</b><span>vượt góc đổ của món dễ vỡ nhất → món đó văng ra (vật thể Jolt)</span>
+      </div>
+      <p class="small soft rise d3" style="margin-top:28px;max-width:40ch">Tách thành hai con lắc phẳng theo X và Z. Semi-implicit Euler, 4 bước con mỗi khung 60 Hz. Lệch cân 1 kg hạ ngưỡng 5°.</p>
+    </div>
+    <div class="rise d2" style="display:flex;flex-direction:column;gap:18px">
+      <div class="shot" style="background:#fff;height:600px;position:relative">
+        <canvas id="pend" width="1240" height="1200" style="width:100%;height:100%;display:block"></canvas>
+      </div>
+      <p class="small soft">Mô phỏng trực tiếp bằng đúng công thức trên. Vạch đỏ: góc đổ của chè (31°).</p>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 7 · Balance -->
+<section class="slide" data-notes="<b>Cân bằng có số.</b> Bảng này sinh tự động bởi tests/balance_sim.gd. Mục tiêu thiết kế: bánh mì cho phép chạy, trứng cho chạy nhưng cấm phanh gấp, chè phải đi bộ và giữ Space khi quay đầu.">
+  <div class="awning"></div>
+  <div class="pad">
+    <h2 class="rise">Đỉnh lắc theo từng động tác</h2>
+    <div class="grid-7-5" style="height:auto">
+      <svg id="bars" class="rise d1" viewBox="0 0 1100 740" width="1100" height="740" aria-label="Biểu đồ đỉnh góc lắc"></svg>
+      <div class="rise d2" style="padding-top:12px">
+        <p style="margin-bottom:28px">Số do <code>tests/balance_sim.gd</code> chạy headless, dùng đúng code di chuyển và con lắc của game.</p>
+        <div style="display:grid;gap:18px;font-size:26px">
+          <div><span class="tag" style="background:#d9a05b">Bánh mì 44°</span>&nbsp; chạy thoải mái</div>
+          <div><span class="tag" style="background:#efe6d2">Trứng 37°</span>&nbsp; chạy được, đừng phanh gấp</div>
+          <div><span class="tag" style="background:#7bb662">Chè 31°</span>&nbsp; đi bộ, giữ Space khi quay</div>
+        </div>
+        <p class="small soft" style="margin-top:34px">Nâng cấp tối đa (đòn tre già + thúng có nắp) đưa mọi động tác về dưới ngưỡng: tiến trình làm game dễ dần đúng như thiết kế.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 8 · AI patrol -->
+<section class="slide dark" data-notes="<b>AI dân phòng.</b> Máy trạng thái 5 trạng thái. Nhận thức: tầm nhìn 9 m, nửa góc 50° bằng tích vô hướng, sau đó raycast kiểm tra bị nhà che. A* trên lưới ô 2 m, tìm lại mỗi 0,35 s. Tốc độ đuổi 4,4 m/s: nhanh hơn đi bộ, chậm hơn chạy, nên muốn thoát phải chạy, mà chạy thì thúng lắc.">
+  <div class="awning night"></div>
+  <div class="pad grid-7-5">
+    <div>
+      <h2 class="rise">Dân phòng: nhìn, nghi, đuổi</h2>
+      <svg class="rise d1" viewBox="0 0 1000 560" width="1000" height="560" aria-label="Máy trạng thái dân phòng">
+        <defs><marker id="ah2" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#fff4e0"/></marker></defs>
+        <g fill="none" stroke="#fff4e0" stroke-width="4" marker-end="url(#ah2)">
+          <path d="M210 110 H 380"/><path d="M590 110 H 760"/><path d="M860 160 V 360"/><path d="M760 410 H 600"/>
+          <path d="M380 410 C 200 410, 140 300, 130 170"/><path d="M820 360 C 700 280, 640 220, 600 170" stroke-dasharray="8 8"/>
+          <path d="M490 160 C 470 230, 380 250, 210 170" stroke-dasharray="8 8"/>
+        </g>
+        <g font-size="27">
+          <g transform="translate(130 110)"><rect x="-100" y="-46" width="200" height="92" rx="22" fill="#ffd97a" stroke="#2b1d14" stroke-width="4"/><text text-anchor="middle" y="10" fill="#2b1d14">tuần tra</text></g>
+          <g transform="translate(490 110)"><rect x="-110" y="-46" width="220" height="92" rx="22" fill="#f29e4c" stroke="#2b1d14" stroke-width="4"/><text text-anchor="middle" y="10" fill="#2b1d14">nghi ngờ  ?</text></g>
+          <g transform="translate(860 110)"><rect x="-100" y="-46" width="200" height="92" rx="22" fill="#e04a35" stroke="#2b1d14" stroke-width="4"/><text text-anchor="middle" y="10" fill="#fff4e0">đuổi  !</text></g>
+          <g transform="translate(860 410)"><rect x="-100" y="-46" width="200" height="92" rx="22" fill="#f29e4c" stroke="#2b1d14" stroke-width="4"/><text text-anchor="middle" y="10" fill="#2b1d14">tìm kiếm</text></g>
+          <g transform="translate(490 410)"><rect x="-110" y="-46" width="220" height="92" rx="22" fill="#8a8a8a" stroke="#2b1d14" stroke-width="4"/><text text-anchor="middle" y="10" fill="#fff4e0">nghỉ 3 s</text></g>
+        </g>
+        <g font-size="20" fill="rgba(255,244,224,.82)">
+          <text x="222" y="92">thấy người gánh</text><text x="604" y="92">vẫn thấy 0,7 s</text>
+          <text x="874" y="270">mất dấu 1,5 s</text><text x="640" y="395">sau 5 s</text>
+          <text x="80" y="330">sau 3 s</text><text x="300" y="260">mất dấu 1 s</text><text x="660" y="300">thấy lại</text>
+          <text x="560" y="520" fill="#ffd97a">bắt được (≤ 1,1 m): tịch thu hàng, phạt 20k</text>
+        </g>
+        <path d="M860 160 C 860 300, 700 470, 600 440" fill="none" stroke="#ffd97a" stroke-width="4" marker-end="url(#ah2)"/>
+      </svg>
+    </div>
+    <div class="rise d2">
+      <div class="shot" style="height:420px;border-color:#0d1324"><img src="img/night.webp" alt="Chợ Đêm, dân phòng và vùng nhìn trên mặt đất"></div>
+      <div class="statrow" style="gap:40px">
+        <div class="stat"><div class="n">9 m</div><div class="l">tầm nhìn, nửa góc 50°</div></div>
+        <div class="stat"><div class="n">4,4</div><div class="l">m/s khi đuổi: chạy mới thoát</div></div>
+      </div>
+      <p class="small soft" style="margin-top:26px">Tích vô hướng cho góc nhìn, raycast cho vật che, A* trên lưới ô 2 m. Đứng dưới mái hiên thì không bị thấy.</p>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 9 · AI traffic & dog -->
+<section class="slide" data-notes="<b>AI đường phố.</b> Xe máy dùng hành vi arrive: tốc độ mong muốn tỉ lệ với khoảng trống phía trước. Đèn giao thông ở Ngã Tư. Chó hẻm là một máy trạng thái nhỏ, tiếng sủa gọi dân phòng tới: hai hệ AI nói chuyện với nhau.">
+  <div class="awning teal"></div>
+  <div class="pad grid-5-7">
+    <div>
+      <h2 class="rise">Phố đông, hẻm có chó</h2>
+      <h3 class="rise d1">Xe máy</h3>
+      <p class="rise d1 small">Bám làn, phanh theo khoảng trống phía trước, bóp còi khi phải giảm tốc vì người:</p>
+      <div class="eq rise d1" style="font-size:34px;padding:20px 26px;margin:16px 0 30px">v = clamp((khoảng trống − 1,4) × 1,5, 0, v<sub>hành trình</sub>)</div>
+      <h3 class="rise d2">Đèn giao thông</h3>
+      <p class="rise d2 small" style="margin-bottom:26px">Xanh 7 s, đỏ 5 s. Đèn đỏ thì xe dừng trước vạch, trừ xe đã quá gần.</p>
+      <h3 class="rise d3">Chó hẻm</h3>
+      <p class="rise d3 small">Ngủ → dậy khi có người đi nhanh trong 4,5 m → sủa → đuổi 4 s → đớp mất một ổ bánh mì. <b>Tiếng sủa gọi dân phòng</b> trong 14 m tới tìm. Giữ Space để đi rón rén qua.</p>
+    </div>
+    <div class="collage rise d2">
+      <div class="shot" style="left:0;top:0;width:100%;height:520px"><img src="img/nga-tu.webp" alt="Ngã Tư: xe máy, đèn giao thông, vạch sang đường"></div>
+      <div class="shot" style="right:-20px;top:430px;width:62%;height:380px;transform:rotate(1.5deg)"><img src="img/hem-sau.webp" alt="Hẻm Sâu có chó hẻm"></div>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 10 · Network -->
+<section class="slide" data-notes="<b>Mạng.</b> Host-client trên ENet, cổng UDP 7777. Mỗi máy tự mô phỏng nhân vật và thúng của mình nên điều khiển không trễ; host quyết định mọi thứ có giá trị (tiền, đơn, hàng trong thúng, AI). Chơi đơn dùng OfflineMultiplayerPeer nên đi cùng đường code. Test tự động: 1 host + 2 client trên 127.0.0.1.">
+  <div class="awning"></div>
+  <div class="pad">
+    <h2 class="rise">Mạng LAN: ai quyết định cái gì</h2>
+    <div class="grid-7-5" style="height:auto">
+      <table class="rise d1">
+        <thead><tr><th>Dữ liệu</th><th>Ai quyết</th><th>Gửi thế nào</th></tr></thead>
+        <tbody>
+          <tr><td>Vị trí, góc lắc thúng</td><td>Máy của người đó</td><td>30 Hz, unreliable; máy khác nội suy trễ 100 ms</td></tr>
+          <tr><td>Hàng trong thúng</td><td>Host</td><td>Reliable sau mỗi thay đổi</td></tr>
+          <tr><td>Đồng hồ, tiền, đơn</td><td>Host</td><td>4 Hz + ngay khi đổi</td></tr>
+          <tr><td>Xe, dân phòng, chó, mâm</td><td>Host mô phỏng</td><td>Snapshot 20 Hz; xe có dead reckoning</td></tr>
+          <tr><td>Lấy / giao / khiêng</td><td>Người chơi xin</td><td>Host kiểm khoảng cách, sức chứa rồi phát lại</td></tr>
+          <tr><td>Ví, nâng cấp, ngày</td><td>Save của host</td><td>Gửi khi vào xóm và khi mua</td></tr>
+        </tbody>
+      </table>
+      <div class="rise d2">
+        <div class="statrow" style="flex-direction:column;gap:30px;margin-top:6px">
+          <div class="stat"><div class="n">0 ms</div><div class="l">trễ điều khiển: tự mô phỏng nhân vật mình</div></div>
+          <div class="stat"><div class="n">1 đường</div><div class="l">code cho chơi đơn và chơi mạng (OfflineMultiplayerPeer)</div></div>
+        </div>
+        <p class="small soft" style="margin-top:30px">ENet, cổng UDP 7777, tối đa 4 người. Vào phòng giữa ca bị từ chối kèm lý do; host rời thì mọi người về menu.</p>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 11 · Levels -->
+<section class="slide" data-notes="<b>Màn chơi.</b> Mỗi màn thêm đúng một nguồn áp lực mới. Bản đồ là dữ liệu ASCII trong core/levels.gd; test tự động kiểm mọi sạp và khách đều đi tới được.">
+  <div class="awning"></div>
+  <div class="pad">
+    <h2 class="rise">Sáu khu, mỗi khu một thứ mới</h2>
+    <div class="lvl">
+      <figure class="rise d1"><div class="shot"><img src="img/hem-nha.webp" alt=""></div><figcaption><div class="name">Hẻm Nhà</div><div class="meta">3:00 · 100k</div><div class="new">Hướng dẫn 6 bước: đi, lấy, giao, chạy, giữ thăng bằng</div></figcaption></figure>
+      <figure class="rise d1"><div class="shot"><img src="img/cho-sang.webp" alt=""></div><figcaption><div class="name">Chợ Sáng</div><div class="meta">2:30 · 150k</div><div class="new">Trứng dễ vỡ hơn; khách đông, giờ gấp</div></figcaption></figure>
+      <figure class="rise d2"><div class="shot"><img src="img/hero.webp" alt=""></div><figcaption><div class="name">Phố Cổ</div><div class="meta">3:00 · 200k</div><div class="new">Chè ba màu; hai con đường xe máy</div></figcaption></figure>
+      <figure class="rise d2"><div class="shot"><img src="img/night.webp" alt=""></div><figcaption><div class="name">Chợ Đêm</div><div class="meta">3:20 · 260k</div><div class="new">Dân phòng, mái hiên, mâm cỗ hai người</div></figcaption></figure>
+      <figure class="rise d3"><div class="shot"><img src="img/nga-tu.webp" alt=""></div><figcaption><div class="name">Ngã Tư</div><div class="meta">3:00 · 330k</div><div class="new">Đèn giao thông; dừa nặng làm lệch cân</div></figcaption></figure>
+      <figure class="rise d3"><div class="shot"><img src="img/hem-sau.webp" alt=""></div><figcaption><div class="name">Hẻm Sâu</div><div class="meta">3:20 · 280k</div><div class="new">Chó hẻm gọi dân phòng; phở nóng gây bỏng</div></figcaption></figure>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 12 · Meta progression -->
+<section class="slide" data-notes="<b>Lý do quay lại.</b> Vòng ngày kiểu Stardew: một ca mỗi ngày, lãi vào ví, mua nâng cấp ở Tiệm Cô Tư. Nâng cấp tác động thẳng vào vật lý (damping, góc đổ). Thời tiết, lễ hội, khách quen có tên, huy hiệu, đá cầu.">
+  <div class="awning teal"></div>
+  <div class="pad grid-5-7">
+    <div>
+      <h2 class="rise">Ngày mai bán tiếp</h2>
+      <p class="rise d1 small" style="margin-bottom:26px">Mỗi ngày một ca. Lãi vào ví, tối về Xóm trọ tiêu tiền, ngủ sang ngày mới.</p>
+      <table class="rise d2" style="font-size:23px">
+        <tbody>
+          <tr><td>Tiệm Cô Tư</td><td>6 nâng cấp, tác động thẳng vào vật lý: damping +0,3, góc đổ +4°, sức chứa 3 → 4</td></tr>
+          <tr><td>Thời tiết</td><td>Nắng gắt, mưa chiều có gió giật đẩy thúng 1,1 m/s</td></tr>
+          <tr><td>Lễ hội</td><td>Chợ Tết, Trung thu: sạp tạm, món riêng, khách đông</td></tr>
+          <tr><td>Khách quen</td><td>Bà Sáu, Chú Tư, Bé Na: mỗi đơn +1 ♥, mốc quà</td></tr>
+          <tr><td>Hồ sơ</td><td>Tự chọn mặt, áo, nón; thống kê; 17 huy hiệu</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="collage rise d2">
+      <div class="shot" style="left:0;top:0;width:76%;height:470px"><img src="img/hub.webp" alt="Xóm trọ"></div>
+      <div class="shot" style="right:0;top:300px;width:54%;height:330px;transform:rotate(-1.6deg)"><img src="img/shop.webp" alt="Tiệm Cô Tư"></div>
+      <div class="shot" style="left:40px;top:560px;width:50%;height:250px;transform:rotate(1.2deg)"><img src="img/profile.webp" alt="Hồ sơ nhân vật"></div>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 13 · HUD -->
+<section class="slide" data-notes="<b>UI/UX.</b> Đi qua từng số trên ảnh. Bảng theo dõi việc và mũi tên dưới chân trả lời câu hỏi 'giờ làm gì', bấm Tab để đổi việc. Esc mở bảng phím tắt đầy đủ, có cả tay cầm.">
+  <div class="awning"></div>
+  <div class="pad grid-7-5">
+    <div class="rise d1" style="position:relative">
+      <div class="shot" style="height:700px"><img src="img/hud.webp" alt="HUD trong ca bán"></div>
+      <span class="callout" style="left:9%;top:9%">1</span>
+      <span class="callout" style="left:9%;top:33%">2</span>
+      <span class="callout" style="left:91%;top:9%">3</span>
+      <span class="callout" style="left:9%;top:88%">4</span>
+      <span class="callout" style="left:56%;top:52%">5</span>
+    </div>
+    <div>
+      <h2 class="rise" style="font-size:80px">Luôn biết làm gì tiếp</h2>
+      <ol class="callist rise d2">
+        <li><span><b>Đồng hồ và ví</b>thanh tiền có vạch 1★ 2★ 3★</span></li>
+        <li><span><b>Việc đang theo dõi</b>bước tiếp theo, phím, khoảng cách, mẹo theo tình huống. Tab hoặc bấm để đổi</span></li>
+        <li><span><b>Đơn đang chờ</b>biểu tượng món, kiên nhẫn xanh → vàng → đỏ</span></li>
+        <li><span><b>Đòn gánh</b>hai thúng, thanh lắc với vạch đỏ ngưỡng đổ, lệch cân</span></li>
+        <li><span><b>Mũi tên dưới chân</b>đi theo đường A* tới đích, vòng sáng ở đích</span></li>
+      </ol>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 14 · Feel & menus -->
+<section class="slide" data-notes="<b>Game feel.</b> Mỗi sự kiện có phản hồi hình, tiếng và rung màn hình. Rung tắt được. Menu tạm dừng có bảng phím tắt bàn phím và tay cầm.">
+  <div class="awning"></div>
+  <div class="pad grid-5-7">
+    <div>
+      <h2 class="rise">Mỗi cú đổ đều nghe, thấy, rung</h2>
+      <table class="rise d1" style="font-size:23px">
+        <thead><tr><th>Sự kiện</th><th>Hình</th><th class="num">Rung</th></tr></thead>
+        <tbody>
+          <tr><td>Giao đơn</td><td>"+25.000đ" xanh, khách gật đầu</td><td class="num">—</td></tr>
+          <tr><td>Đổ hàng</td><td>Món văng thành vật thể vật lý, viền đỏ</td><td class="num">0,35</td></tr>
+          <tr><td>Xe quẹt</td><td>Còi trước, người nhấp nháy</td><td class="num">0,6</td></tr>
+          <tr><td>Bị bắt</td><td>Còi thổi khi bắt đầu đuổi</td><td class="num">0,7</td></tr>
+          <tr><td>Mâm đổ</td><td>Mâm văng, thông báo</td><td class="num">0,5</td></tr>
+        </tbody>
+      </table>
+      <p class="small soft rise d2" style="margin-top:22px">Rung theo trauma²: offset = 0,45 × trauma² × noise.</p>
+    </div>
+    <div class="collage rise d2">
+      <div class="shot" style="left:0;top:0;width:100%;height:520px"><img src="img/pause.webp" alt="Menu tạm dừng với bảng phím tắt"></div>
+      <div class="shot" style="right:30px;top:440px;width:56%;height:360px;transform:rotate(1.4deg)"><img src="img/result.webp" alt="Màn hình kết quả"></div>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 15 · Art & audio -->
+<section class="slide" data-notes="<b>Hình và tiếng.</b> Asset ngoài đều CC0 hoặc CC BY, ghi đủ trong CREDITS.md. Nhà Kenney được tô lại màu Sài Gòn bằng script. Phần bản sắc (nón lá, đòn gánh, sạp mái bạt) nhóm tự dựng. Hệ thiết kế UI: viền dày, bo tròn, bóng mềm; font Baloo 2 có dấu tiếng Việt.">
+  <div class="awning"></div>
+  <div class="pad grid2">
+    <div>
+      <h2 class="rise">Màu Sài Gòn, đồ chơi low-poly</h2>
+      <div class="swatches rise d1">
+        <div class="sw"><i style="background:#2b1d14"></i><span>Mực</span><em>#2b1d14</em></div>
+        <div class="sw"><i style="background:#fff4e0"></i><span>Kem</span><em>#fff4e0</em></div>
+        <div class="sw"><i style="background:#f2a541"></i><span>Nghệ</span><em>#f2a541</em></div>
+        <div class="sw"><i style="background:#c8553d"></i><span>Đất nung</span><em>#c8553d</em></div>
+        <div class="sw"><i style="background:#4e8a4a"></i><span>Lá chuối</span><em>#4e8a4a</em></div>
+        <div class="sw"><i style="background:#1f2a44"></i><span>Đêm</span><em>#1f2a44</em></div>
+      </div>
+      <div class="rise d2" style="display:flex;gap:46px;align-items:baseline;margin-bottom:30px">
+        <div><div style="font:800 76px/1 'Baloo 2'">Gánh hàng</div><div class="small soft">Baloo 2 · tiêu đề</div></div>
+        <div><div style="font:700 40px/1.1 'Nunito'">Trứng vịt lộn</div><div class="small soft">Nunito · nội dung</div></div>
+      </div>
+      <p class="small rise d3">UI theo design system sinh bằng <b>ui-ux-pro-max</b> (claymorphism: viền 3 px, bo 18 px, bóng lệch), đổi màu và font cho hợp bối cảnh; kiểm theo <b>Impeccable</b>: tương phản ≥ 4,5:1, focus rõ, không dùng emoji làm icon.</p>
+    </div>
+    <div class="rise d2">
+      <table style="font-size:23px">
+        <thead><tr><th>Nguồn</th><th>Dùng cho</th><th>Giấy phép</th></tr></thead>
+        <tbody>
+          <tr><td>Kenney (9 bộ)</td><td>Nhà, đường, cây, đồ ăn, bàn ghế, nhân vật có hoạt cảnh</td><td>CC0</td></tr>
+          <tr><td>Poly Pizza</td><td>Xe máy (MiniPoly), chó Shiba (Quaternius)</td><td>CC BY 3.0 / CC0</td></tr>
+          <tr><td>Kenney, OpenGameArt, Wikimedia</td><td>Hiệu ứng âm thanh, nhạc</td><td>CC0</td></tr>
+          <tr><td>Google Fonts</td><td>Baloo 2, Nunito</td><td>OFL 1.1</td></tr>
+          <tr><td>Nhóm tự làm</td><td>Nón lá, đòn gánh, thúng, sạp mái bạt, tô màu nhà, gạch vỉa hè, toàn bộ code</td><td>—</td></tr>
+        </tbody>
+      </table>
+      <div class="shot" style="height:190px;margin-top:20px"><img src="img/menu.webp" alt="Menu chính với cảnh chợ 3D"></div>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 16 · Architecture -->
+<section class="slide" data-notes="<b>Kiến trúc.</b> Logic thuần ở core/ không phụ thuộc cảnh nên unit test được. world/ là node trong cảnh. Máy trạng thái dùng chung (StateMachine) cho dân phòng, chó, luồng màn hình. Mọi số cân bằng ở một file.">
+  <div class="awning"></div>
+  <div class="pad grid-7-5">
+    <div>
+      <h2 class="rise">Kiến trúc</h2>
+      <div class="layers">
+        <div class="layer rise d1"><h3>autoload</h3><p><b>Game</b> luồng màn hình · <b>Net</b> phiên ENet · <b>Audio</b> · <b>Save</b> · <b>Palette</b> token UI</p></div>
+        <div class="layer rise d2" style="background:#fff7e8"><h3>core</h3><p>Logic thuần, test được: <code>SwingPendulum · Carrier · Locomotion · StateMachine · GridNav · Balance · Levels · Perks</code></p></div>
+        <div class="layer rise d3"><h3>world</h3><p><code>Level → Shift · Hazards → Motorbike · Patrol · Dog · CoopTray</code>; <code>MapBuilder → StaticBatcher</code> gộp mesh theo vật liệu</p></div>
+        <div class="layer rise d4" style="background:#fff7e8"><h3>ui</h3><p>Mọi màn hình dựng bằng code từ token chung; HUD, bảng theo dõi việc, menu, tiệm, hồ sơ</p></div>
+      </div>
+    </div>
+    <div class="rise d2" style="padding-top:150px">
+      <div class="statrow" style="flex-direction:column;gap:36px">
+        <div class="stat"><div class="n">11.300</div><div class="l">dòng GDScript</div></div>
+        <div class="stat"><div class="n">1 file</div><div class="l">chứa mọi số cân bằng (<code>balance.gd</code>)</div></div>
+        <div class="stat"><div class="n">Forward+</div><div class="l">Vulkan trên PC, tự lùi về OpenGL / WebGL 2</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 17 · Quality -->
+<section class="slide dark" data-notes="<b>Kiểm thử.</b> Toàn bộ chạy headless bằng một lệnh. Test mâm cỗ từng bắt được lỗi damping thật. Bot tự lái dùng để ước lượng chỉ tiêu, sau đó phải kiểm bằng playtest người thật (PLAYTEST.md).">
+  <div class="awning night"></div>
+  <div class="pad">
+    <h2 class="rise">Kiểm chứng bằng máy, không bằng cảm giác</h2>
+    <div class="statrow rise d1" style="margin:0 0 50px;gap:80px">
+      <div class="stat"><div class="n" style="color:var(--turmeric)">135</div><div class="l">kiểm tra unit, 0 lỗi</div></div>
+      <div class="stat"><div class="n" style="color:var(--turmeric)">4</div><div class="l">test tích hợp trong cảnh thật</div></div>
+      <div class="stat"><div class="n" style="color:var(--turmeric)">3</div><div class="l">tiến trình LAN cùng lúc</div></div>
+      <div class="stat"><div class="n" style="color:var(--turmeric)">1</div><div class="l">lệnh: <code>run_all.sh</code></div></div>
+    </div>
+    <div class="checks rise d2" style="color:var(--cream)">
+      <div class="check"><span><b>Con lắc</b>chu kỳ đo được 1,554 s = lý thuyết; đỉnh lắc ở 30/60/144 Hz lệch &lt; 0,1°</span></div>
+      <div class="check"><span><b>Mâm cỗ</b>đi cẩn thận thì giao được (nghiêng 14,6°), chạy giật thì đổ; từng bắt lỗi damping</span></div>
+      <div class="check"><span><b>Dân phòng</b>bỏ qua người tay không, bị nhà che, không thấy dưới mái hiên, bắt trong 4,3 s</span></div>
+      <div class="check"><span><b>Bản đồ</b>mọi sạp, khách đi tới được từ điểm xuất phát (A*)</span></div>
+      <div class="check"><span><b>Bot tự lái</b>chơi trọn ca từng màn để đặt chỉ tiêu</span></div>
+      <div class="check"><span><b>Bản build</b>export.sh chạy thử bản Linux trước khi đóng gói</span></div>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 18 · Scope & changelog -->
+<section class="slide" data-notes="<b>Phạm vi và thay đổi.</b> MVP M1–M10 xong; M11–M15 là phần thêm sau A02. Mọi thay đổi so với GDD ghi trong CHANGELOG.md kèm lý do và bằng chứng (đúng quy định môn).">
+  <div class="awning teal"></div>
+  <div class="pad grid2">
+    <div>
+      <h2 class="rise">Đã làm đủ MVP, có ghi lý do khi đổi</h2>
+      <div class="rise d1" style="display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:34px">
+        <span class="tag leaf">M1</span><span class="tag leaf">M2</span><span class="tag leaf">M3</span><span class="tag leaf">M4</span><span class="tag leaf">M5</span>
+        <span class="tag leaf">M6</span><span class="tag leaf">M7</span><span class="tag leaf">M8</span><span class="tag leaf">M9</span><span class="tag leaf">M10</span>
+        <span class="tag">M11</span><span class="tag">M12</span><span class="tag">M13</span><span class="tag">M14</span><span class="tag">M15</span>
+      </div>
+      <p class="small rise d2"><span class="tag leaf" style="font-size:18px">xanh</span> MVP nghiệm thu A02 &nbsp; <span class="tag" style="font-size:18px">vàng</span> thêm sau: ví, nâng cấp, xóm, hồ sơ, thời tiết, 2 màn mới, âm thanh CC0</p>
+    </div>
+    <div class="rise d2">
+      <table style="font-size:23px">
+        <thead><tr><th>Thay đổi</th><th>Lý do</th></tr></thead>
+        <tbody>
+          <tr><td>Unity → Godot</td><td>Build và test được hoàn toàn bằng dòng lệnh, giấy phép MIT</td></tr>
+          <tr><td>Xoay người 6 → 4 rad/s</td><td>Đi bộ quay đầu làm đổ trứng (41°); sau chỉnh 32°</td></tr>
+          <tr><td>Damping mâm theo vận tốc tương đối</td><td>Lỗi vật lý: mâm tụt lại khi đi đều</td></tr>
+          <tr><td>Nhà giữa bản đồ → sạp chợ thấp</td><td>Nhà cao che nhân vật ở góc camera 3/4</td></tr>
+          <tr><td>Thêm bảng việc + mũi tên</td><td>Người chơi mới không biết làm gì tiếp</td></tr>
+        </tbody>
+      </table>
+      <p class="small soft" style="margin-top:20px">Toàn bộ trong <code>docs/CHANGELOG.md</code>.</p>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 19 · Team & demo -->
+<section class="slide" data-notes="<b>Nhóm và demo.</b> Mỗi người giới thiệu phần mình làm và sẵn sàng giải thích code trong thư mục mình phụ trách. Demo: Hẻm Nhà 30 s cho thấy hướng dẫn, Phố Cổ cho thấy đổ chè khi chạy, rồi Chợ Đêm hai máy LAN khiêng mâm cỗ.">
+  <div class="awning"></div>
+  <div class="pad">
+    <h2 class="rise">Nhóm và phần việc</h2>
+    <div class="roles rise d1">
+      <div class="role"><div class="who">Gameplay & vật lý</div><span class="blank">Tên thành viên</span><p>Con lắc, di chuyển, mâm cỗ, cân bằng</p><code>core/pendulum.gd<br>core/carrier.gd<br>world/tray.gd</code></div>
+      <div class="role"><div class="who">AI</div><span class="blank">Tên thành viên</span><p>Xe máy, dân phòng, chó, bot kiểm thử</p><code>world/patrol.gd<br>world/motorbike.gd<br>core/grid_nav.gd</code></div>
+      <div class="role"><div class="who">Mạng & kiến trúc</div><span class="blank">Tên thành viên</span><p>Phiên ENet, đồng bộ, luồng màn hình, build</p><code>autoload/net.gd<br>autoload/game.gd<br>world/hazards.gd</code></div>
+      <div class="role"><div class="who">Màn chơi, UI, âm thanh</div><span class="blank">Tên thành viên</span><p>Bản đồ, HUD, menu, hệ thiết kế, âm thanh</p><code>core/levels.gd<br>world/map_builder.gd<br>ui/</code></div>
+    </div>
+    <div class="rise d2" style="margin-top:64px;display:flex;gap:20px;align-items:center;flex-wrap:wrap">
+      <h3 style="margin:0 18px 0 0">Demo</h3>
+      <span class="tag cream">Hẻm Nhà: hướng dẫn</span><span style="font-size:30px">→</span>
+      <span class="tag cream">Phố Cổ: chạy với chè thì đổ</span><span style="font-size:30px">→</span>
+      <span class="tag">Chợ Đêm: 2 máy LAN khiêng mâm cỗ</span>
+    </div>
+  </div>
+  <div class="foot"><span>GÁNH!</span><span class="pg"></span></div>
+</section>
+
+<!-- 20 · Thanks -->
+<section class="slide cover bigq" data-notes="Mời hỏi đáp. Mở sẵn game và editor để trả lời câu hỏi về code.">
+  <div class="bg"><img src="img/night.webp" alt="Chợ Đêm"></div>
+  <div class="scrim" style="background:linear-gradient(90deg, rgba(20,27,46,.94) 0%, rgba(20,27,46,.8) 40%, rgba(20,27,46,.2) 75%)"></div>
+  <div class="pad" style="top:250px">
+    <h1 class="rise">Cảm ơn!</h1>
+    <p class="sub rise d1" style="color:var(--cream)">Mời thầy cô và các bạn đặt câu hỏi.</p>
+    <div class="pill-steps rise d2" style="margin-top:50px">
+      <span class="tag">docs/GDD.md</span><span class="tag cream">README.md</span><span class="tag cream">CREDITS.md</span>
+    </div>
+  </div>
+</section>
+
+</div>
+<div id="progress"></div>
+<div id="hint">← → chuyển slide · F toàn màn hình · N ghi chú</div>
+<div id="notes"></div>
+
+<script>
+(() => {
+  const deck = document.getElementById("deck");
+  const slides = [...document.querySelectorAll(".slide")];
+  const progress = document.getElementById("progress");
+  const notes = document.getElementById("notes");
+  let i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    deck.style.transform = `translate(-50%, -50%) scale(${s})`;
+    deck.style.transformOrigin = "50% 50%";
+  }
+  function show(n) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((s, k) => s.classList.toggle("on", k === i));
+    progress.style.width = ((i + 1) / slides.length * 100) + "%";
+    notes.innerHTML = slides[i].dataset.notes || "";
+    history.replaceState(null, "", "#" + (i + 1));
+  }
+  slides.forEach((s, k) => s.querySelectorAll(".pg").forEach(p => p.textContent = (k + 1) + " / " + slides.length));
+  addEventListener("resize", fit);
+  addEventListener("keydown", e => {
+    if (["ArrowRight", "PageDown", " ", "Enter"].includes(e.key)) { e.preventDefault(); show(i + 1); }
+    else if (["ArrowLeft", "PageUp", "Backspace"].includes(e.key)) { e.preventDefault(); show(i - 1); }
+    else if (e.key === "Home") show(0);
+    else if (e.key === "End") show(slides.length - 1);
+    else if (e.key === "f" || e.key === "F") { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+    else if (e.key === "n" || e.key === "N") notes.classList.toggle("show");
+  });
+  addEventListener("click", e => {
+    if (e.target.closest("a, button")) return;
+    show(i + (e.clientX > innerWidth * 0.3 ? 1 : -1));
+  });
+  let tx = null;
+  addEventListener("touchstart", e => tx = e.touches[0].clientX, { passive: true });
+  addEventListener("touchend", e => { if (tx === null) return; const d = e.changedTouches[0].clientX - tx; if (Math.abs(d) > 50) show(i + (d < 0 ? 1 : -1)); tx = null; });
+  fit(); show(i);
+
+  // ---------- balance chart (data from tests/balance_sim.gd) ----------
+  const rows = [
+    ["Giữ Space, quay đầu", 19.5], ["Đâm tường khi đi", 19.3], ["Đi bộ từ đứng yên", 21.0], ["Đi bộ rẽ 90°", 23.8],
+    ["Đi bộ rồi dừng", 28.1], ["Đi bộ quay đầu", 32.4], ["Chạy từ đứng yên", 32.8], ["Đâm tường khi chạy", 32.7],
+    ["Đi zíc zắc mỗi 1 s", 33.7], ["Chạy rẽ 90°", 36.3], ["Chạy rồi dừng", 40.3], ["Chạy quay đầu", 40.5],
+  ];
+  const svg = document.getElementById("bars");
+  const NS = "http://www.w3.org/2000/svg";
+  const x0 = 330, x1 = 1060, max = 50, top = 30, rh = 52;
+  const X = v => x0 + (x1 - x0) * v / max;
+  const el = (n, a, t) => { const e = document.createElementNS(NS, n); for (const k in a) e.setAttribute(k, a[k]); if (t) e.textContent = t; svg.appendChild(e); return e; };
+  [[31, "#7bb662", "Chè 31°"], [37, "#c9b98f", "Trứng 37°"], [44, "#d9a05b", "Bánh mì 44°"]].forEach(([v, c, l]) => {
+    el("line", { x1: X(v), x2: X(v), y1: top - 12, y2: top + rows.length * rh, stroke: c, "stroke-width": 5, "stroke-dasharray": "10 8" });
+    el("text", { x: X(v), y: top + rows.length * rh + 34 + (v === 37 ? 30 : 0), "text-anchor": "middle", "font-size": 22, fill: "#2b1d14" }, l);
+  });
+  rows.forEach(([name, v], k) => {
+    const y = top + k * rh;
+    const c = v > 37 ? "#c8553d" : v > 31 ? "#f2a541" : "#4e8a4a";
+    el("text", { x: x0 - 18, y: y + 31, "text-anchor": "end", "font-size": 24, fill: "#2b1d14" }, name);
+    el("rect", { x: x0, y: y + 9, width: X(v) - x0, height: 32, rx: 10, fill: c, stroke: "#2b1d14", "stroke-width": 3 });
+    el("text", { x: X(v) + 12, y: y + 33, "font-size": 22, fill: "#5a4232" }, v.toFixed(1).replace(".", ",") + "°");
+  });
+
+  // ---------- live pendulum (same model as core/pendulum.gd) ----------
+  const cv = document.getElementById("pend"), g2 = cv.getContext("2d");
+  const G = 9.81, L = 0.6, SUB = 4;
+  const sw = [{ th: 0, om: 0 }, { th: 0, om: 0 }];
+  let v = 0, t = 0, last = performance.now();
+  const plan = [ // [duration s, target speed, label, brace]
+    [2.6, 3.2, "Đi bộ", false], [1.8, 0, "Dừng", false], [2.4, 5.4, "Chạy", false], [2.2, 0, "Phanh gấp", false],
+    [2.4, 1.8, "Giữ Space", true], [2.0, 0, "Dừng (giữ Space)", true],
+  ];
+  const total = plan.reduce((a, p) => a + p[0], 0);
+  let peak = 0, peakT = 0;
+  function step(dt) {
+    let tt = t % total, k = 0;
+    while (tt > plan[k][0]) { tt -= plan[k][0]; k++; }
+    const [, target, label, brace] = plan[k];
+    const running = target > 3.3;
+    const acc = target < v - 0.01 ? (v > 3.4 ? 6.0 : 3.25) : (running ? 4.0 : 2.5);
+    const nv = v + Math.max(-acc * dt, Math.min(acc * dt, target - v));
+    const a = (nv - v) / dt; v = nv;
+    const c = brace ? 5.0 : 1.9, h = dt / SUB;
+    for (const s of sw) for (let n = 0; n < SUB; n++) {
+      const al = -(G / L) * Math.sin(s.th) - (a / L) * Math.cos(s.th) - c * s.om;
+      s.om += al * h; s.th += s.om * h;
+    }
+    const deg = Math.abs(sw[0].th) * 180 / Math.PI;
+    if (deg > peak || t - peakT > 2.5) { peak = deg; peakT = t; }
+    return { label, deg };
+  }
+  function draw(state) {
+    const W = cv.width, H = cv.height;
+    g2.fillStyle = "#fffaf0"; g2.fillRect(0, 0, W, H);
+    // ground with pavers moving with speed
+    g2.fillStyle = "#e9d9bd"; g2.fillRect(0, H * 0.68, W, H * 0.32);
+    const off = (t * v * 120) % 160;
+    g2.fillStyle = "#d8c3a2";
+    for (let x = -off; x < W; x += 160) g2.fillRect(x, H * 0.68, 80, H * 0.32);
+    g2.fillStyle = "#2b1d14"; g2.fillRect(0, H * 0.68, W, 5);
+    const cx = W / 2, sy = H * 0.3, half = 330, rope = 260;
+    // vendor
+    g2.lineCap = "round"; g2.lineJoin = "round";
+    g2.strokeStyle = "#2b1d14"; g2.lineWidth = 22;
+    const bob = Math.abs(Math.sin(t * 9)) * Math.min(v, 4) * 3;
+    g2.beginPath(); g2.moveTo(cx, sy + 150 - bob); g2.lineTo(cx - 30 + Math.sin(t * 9) * 22 * Math.min(v, 1), H * 0.68); g2.moveTo(cx, sy + 150 - bob); g2.lineTo(cx + 30 - Math.sin(t * 9) * 22 * Math.min(v, 1), H * 0.68); g2.stroke();
+    g2.fillStyle = "#e76f51"; g2.strokeStyle = "#2b1d14"; g2.lineWidth = 7;
+    rr(cx - 62, sy - 10 - bob, 124, 175, 40); g2.fill(); g2.stroke();
+    g2.fillStyle = "#e0b089"; g2.beginPath(); g2.arc(cx, sy - 55 - bob, 52, 0, 7); g2.fill(); g2.stroke();
+    g2.fillStyle = "#ecd9a0"; g2.beginPath(); g2.moveTo(cx - 120, sy - 78 - bob); g2.lineTo(cx + 120, sy - 78 - bob); g2.lineTo(cx, sy - 175 - bob); g2.closePath(); g2.fill(); g2.stroke();
+    // pole
+    g2.strokeStyle = "#2b1d14"; g2.lineWidth = 22; g2.beginPath(); g2.moveTo(cx - half, sy + 12 - bob); g2.lineTo(cx + half, sy + 12 - bob); g2.stroke();
+    g2.strokeStyle = "#c8a165"; g2.lineWidth = 13; g2.stroke();
+    // baskets: positive theta = lag behind the motion (motion is to the right)
+    const th = sw[0].th;
+    const danger = state.deg / 31;
+    for (const ex of [cx - half, cx + half]) {
+      const px = ex + Math.sin(th) * rope, py = sy + 12 - bob + Math.cos(th) * rope;
+      g2.strokeStyle = "#5a4232"; g2.lineWidth = 5;
+      g2.beginPath(); g2.moveTo(ex, sy + 12 - bob); g2.lineTo(px - 70, py); g2.moveTo(ex, sy + 12 - bob); g2.lineTo(px + 70, py); g2.stroke();
+      g2.save(); g2.translate(px, py); g2.rotate(th);
+      g2.fillStyle = "#7bb662"; g2.beginPath(); g2.arc(-28, -8, 26, 0, 7); g2.fill(); g2.fillStyle = "#d94f70"; g2.beginPath(); g2.arc(22, -10, 24, 0, 7); g2.fill();
+      g2.fillStyle = "#b98552"; g2.strokeStyle = "#2b1d14"; g2.lineWidth = 7;
+      g2.beginPath(); g2.moveTo(-95, 0); g2.lineTo(95, 0); g2.lineTo(72, 90); g2.lineTo(-72, 90); g2.closePath(); g2.fill(); g2.stroke();
+      g2.restore();
+    }
+    // meter
+    const mx = 90, my = H - 170, mw = W - 180;
+    g2.fillStyle = "rgba(43,29,20,.12)"; rr(mx, my, mw, 40, 20); g2.fill();
+    const f = Math.min(1, state.deg / 50);
+    g2.fillStyle = danger > 1 ? "#b23a2b" : danger > 0.8 ? "#f2a541" : "#4e8a4a";
+    rr(mx, my, Math.max(40, mw * f), 40, 20); g2.fill();
+    g2.fillStyle = "#b23a2b"; g2.fillRect(mx + mw * 31 / 50 - 5, my - 18, 10, 76);
+    g2.fillStyle = "#2b1d14"; g2.font = "800 46px Nunito";
+    g2.fillText(state.label, mx, my - 40);
+    g2.textAlign = "right"; g2.fillText(state.deg.toFixed(0) + "°  ·  đỉnh " + peak.toFixed(0) + "°", mx + mw, my - 40);
+    g2.textAlign = "left";
+    if (danger > 1) { g2.fillStyle = "#b23a2b"; g2.font = "800 64px 'Baloo 2'"; g2.fillText("Đổ chè!", mx, 110); }
+  }
+  function rr(x, y, w, h, r) { g2.beginPath(); g2.moveTo(x + r, y); g2.arcTo(x + w, y, x + w, y + h, r); g2.arcTo(x + w, y + h, x, y + h, r); g2.arcTo(x, y + h, x, y, r); g2.arcTo(x, y, x + w, y, r); g2.closePath(); }
+  let state = { label: "", deg: 0 };
+  function loop(now) {
+    let dt = Math.min(0.05, (now - last) / 1000); last = now;
+    if (slides[i].contains(cv) || !state.label) {
+      const fixed = 1 / 60;
+      while (dt > 0.0001) { const d = Math.min(fixed, dt); state = step(d); t += d; dt -= d; }
+      draw(state);
+    }
+    requestAnimationFrame(loop);
+  }
+  document.fonts.ready.then(() => requestAnimationFrame(loop));
+})();
+</script>
+</body>
+</html>

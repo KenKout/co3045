@@ -92,6 +92,8 @@ func _ready() -> void:
 	hud = HudScript.new()
 	hud.level = self
 	add_child(hud)
+	if Game.cli.has("nohud"):
+		hud.visible = false
 	pause_menu = PauseScript.new()
 	pause_menu.level = self
 	hud.add_child(pause_menu)

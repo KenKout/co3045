@@ -56,6 +56,8 @@ func _ready() -> void:
 	hud = HudScript.new()
 	hud.hub = self
 	add_child(hud)
+	if Game.cli.has("nohud"):
+		hud.visible = false
 	var rain := String(view.get("weather", "sun")) == "rain" and not is_evening()
 	Audio.music("music_night" if is_evening() else ("music_rain" if rain else "music_day"))
 	Audio.ambience("amb_rain" if rain else "")
